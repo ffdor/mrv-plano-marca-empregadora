@@ -20,11 +20,11 @@ export default function Login() {
         const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
         if (error) throw error;
       } else if (modo === 'primeiro') {
-        const { data, error } = await supabase.auth.signUp({ email, password: senha, options: { emailRedirectTo: window.location.origin } });
+        const { data, error } = await supabase.auth.signUp({ email, password: senha, options: { emailRedirectTo: window.location.origin + import.meta.env.BASE_URL } });
         if (error) throw error;
         if (!data.session) setMsg({ tipo: 'ok', txt: 'Senha criada. Confira seu e-mail e clique no link de confirmação para entrar.' });
       } else {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + import.meta.env.BASE_URL });
         if (error) throw error;
         setMsg({ tipo: 'ok', txt: 'Se o e-mail estiver cadastrado, chega um link para trocar a senha.' });
       }
