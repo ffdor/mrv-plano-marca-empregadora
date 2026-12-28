@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { supabase } from '../supabase';
 import { Logo } from '../components/ui';
 
-type Modo = 'entrar' | 'primeiro' | 'esqueci';
+type Modo = 'entrar' | 'esqueci';
 
 export default function Login() {
   const [modo, setModo] = useState<Modo>('entrar');
@@ -19,14 +19,6 @@ export default function Login() {
       if (modo === 'entrar') {
         const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
         if (error) throw error;
-      } else if (modo === 'primeiro') {
-        const { data, error } = await supabase.auth.signUp({ email, password: senha, options: { emailRedirectTo: window.location.origin + import.meta.env.BASE_URL } });
-        if (error) throw error;
-        if (!data.session) setMsg({ tipo: 'ok', txt: 'Senha criada. Confira seu e-mail e clique no link de confirmação para entrar.' });
-      } else {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + import.meta.env.BASE_URL });
-        if (error) throw error;
-        setMsg({ tipo: 'ok', txt: 'Se o e-mail estiver cadastrado, chega um link para trocar a senha.' });
       }
     } catch (err) {
       const t = (err as Error).message;
@@ -54,20 +46,24 @@ export default function Login() {
           <span className="campo-rot">E-mail</span>
           <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
-        {modo !== 'esqueci' && (
+        {modo === 'entrar' && (
           <label className="campo">
-            <span className="campo-rot">{modo === 'primeiro' ? 'Crie sua senha' : 'Senha'}</span>
-            <input type="password" required minLength={6} autoComplete={modo === 'primeiro' ? 'new-password' : 'current-password'} value={senha} onChange={(e) => setSenha(e.target.value)} />
+            <span className="campo-rot">Senha</span>
+            <input type="password" required autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} />
           </label>
         )}
+        {modo === 'esqueci' && (
+          <p className="msg-ok">
+            O acesso é liberado pela Compadre. Fale com a gente pelo <a href="mailto:joao@compadre.cc">joao@compadre.cc</a> ou pelo WhatsApp
+            de sempre, e a gente manda um link para você criar uma senha nova.
+          </p>
+        )}
         {msg && <p className={msg.tipo === 'erro' ? 'msg-erro' : 'msg-ok'}>{msg.txt}</p>}
-        <button className="btn btn-grande" disabled={enviando}>
-          {modo === 'entrar' ? 'Entrar' : modo === 'primeiro' ? 'Criar senha' : 'Enviar link'}
-        </button>
+        {modo === 'entrar' && <button className="btn btn-grande" disabled={enviando}>Entrar</button>}
         <div className="login-links">
-          {modo !== 'entrar' && <button type="button" className="link" onClick={() => setModo('entrar')}>Já tenho senha</button>}
-          {modo !== 'primeiro' && <button type="button" className="link" onClick={() => setModo('primeiro')}>Primeiro acesso</button>}
-          {modo !== 'esqueci' && <button type="button" className="link" onClick={() => setModo('esqueci')}>Esqueci a senha</button>}
+          {modo === 'esqueci'
+            ? <button type="button" className="link" onClick={() => setModo('entrar')}>Voltar para entrar</button>
+            : <button type="button" className="link" onClick={() => setModo('esqueci')}>Esqueci a senha ou é meu primeiro acesso</button>}
         </div>
         <p className="login-nota">Acesso só para e-mails liberados pela Compadre.</p>
       </form>

@@ -20,6 +20,7 @@ export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [autorizado, setAutorizado] = useState<boolean | null>(null);
   const [nome, setNome] = useState<string | null>(null);
+  const [admin, setAdmin] = useState(false);
   const [recuperando, setRecuperando] = useState(false);
 
   useEffect(() => {
@@ -34,8 +35,9 @@ export default function App() {
   useEffect(() => {
     if (!session) { setAutorizado(null); return; }
     supabase.rpc('mrv_eu').then(({ data }) => {
-      const eu = data as { autorizado?: boolean; nome?: string | null } | null;
+      const eu = data as { autorizado?: boolean; nome?: string | null; admin?: boolean } | null;
       setNome(eu?.nome ?? null);
+      setAdmin(Boolean(eu?.admin));
       setAutorizado(Boolean(eu?.autorizado));
     });
   }, [session]);
@@ -50,7 +52,7 @@ export default function App() {
         <div className="card" style={{ maxWidth: 460 }}>
           <Logo />
           <h2 className="h2">Acesso não liberado</h2>
-          <p>O e-mail <b>{session.user.email}</b> ainda não está na lista de quem pode usar o plano. Fale com a Compadre para liberar.</p>
+          <p>O e-mail <b>{session.user.email}</b> ainda não tem acesso a este plano. Fale com a Compadre pelo joao@compadre.cc para liberar.</p>
           <button className="btn" onClick={() => supabase.auth.signOut()}>Sair</button>
         </div>
       </div>
@@ -59,7 +61,7 @@ export default function App() {
 
   return (
     <DadosProvider>
-      <Shell email={session.user.email ?? ''} nome={nome} />
+      <Shell email={session.user.email ?? ''} nome={nome} admin={admin} />
     </DadosProvider>
   );
 }
@@ -91,6 +93,7 @@ const ICONES: Record<string, JSX.Element> = {
   estrategia: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="1" /></>,
   fase: <><rect x="3.5" y="4" width="17" height="16" rx="3" /><path d="M3.5 9h17M8 4v5" /></>,
   acoes: <><path d="M9 6h11M9 12h11M9 18h11" /><circle cx="4.5" cy="6" r="1.2" /><circle cx="4.5" cy="12" r="1.2" /><circle cx="4.5" cy="18" r="1.2" /></>,
+  usuarios: <><circle cx="9" cy="8" r="3.2" /><path d="M3.5 19c.8-3.2 3-5 5.5-5s4.7 1.8 5.5 5" /><path d="M15.5 5.2a3 3 0 0 1 0 5.6M17.5 14.4c1.6.7 2.7 2.3 3 4.6" /></>,
   tempo: <><path d="M3.5 5.5h7M7 12h10M12 18.5h8.5" strokeWidth="3" /></>,
   matriz: <><rect x="3.5" y="3.5" width="17" height="17" rx="3" /><path d="M12 3.5v17M3.5 12h17" /></>,
   priorizar: <><rect x="2.5" y="7" width="19" height="10" rx="5" /><circle cx="16.5" cy="12" r="3" /></>,
@@ -100,7 +103,7 @@ function Icone({ nome }: { nome: keyof typeof ICONES }) {
   return <svg className="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONES[nome]}</svg>;
 }
 
-function Shell({ email, nome }: { email: string; nome: string | null }) {
+function Shell({ email, nome, admin }: { email: string; nome: string | null; admin: boolean }) {
   const { dados, erro, carregando, recarregar } = useDados();
   const loc = useLocation();
   const [menuAberto, setMenuAberto] = useState(false);
@@ -123,6 +126,12 @@ function Shell({ email, nome }: { email: string; nome: string | null }) {
           <NavLink to="/linha-do-tempo"><Icone nome="tempo" />Linha do tempo</NavLink>
           <NavLink to="/matriz"><Icone nome="matriz" />Matriz</NavLink>
           <NavLink to="/priorizar"><Icone nome="priorizar" />Priorizar</NavLink>
+          {admin && (
+            <>
+              <p className="lateral-sec">Compadre</p>
+              <a href="https://clientes.compadre.cc/usuarios/"><Icone nome="usuarios" />Usuários</a>
+            </>
+          )}
         </nav>
         <div className="lateral-user">
           <span className="avatar">{primeiro.charAt(0)}</span>
