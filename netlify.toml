@@ -1,8 +1,26 @@
+# A ferramenta mora em clientes.compadre.cc/mrv/plano-de-marca-empregadora/.
+# A portaria (site compadre-clientes) repassa esse caminho para este site, sem mudar o endereço.
 [build]
   command = "npm run build"
   publish = "dist"
 
+[build.environment]
+  BASE_PATH = "/mrv/plano-de-marca-empregadora/"
+
+# Arquivos do site, pedidos pelo caminho completo.
 [[redirects]]
-  from = "/*"
+  from = "/mrv/plano-de-marca-empregadora/assets/*"
+  to = "/assets/:splat"
+  status = 200
+
+# Qualquer tela da ferramenta abre o app.
+[[redirects]]
+  from = "/mrv/plano-de-marca-empregadora/*"
   to = "/index.html"
   status = 200
+
+# Endereços antigos (sem o caminho) vão para o caminho novo.
+[[redirects]]
+  from = "/*"
+  to = "/mrv/plano-de-marca-empregadora/:splat"
+  status = 301
