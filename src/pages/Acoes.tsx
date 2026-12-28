@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDados } from '../store';
-import { AcaoCard, FaseTag, PrioChip, StatusChip, Vazio } from '../components/ui';
+import { AcaoCard, FaseTag, PlanoToggle, PrioChip, StatusChip, Vazio } from '../components/ui';
 import { faixa, norm, porCodigo, prioridade } from '../util';
 
 export default function Acoes() {
@@ -10,6 +10,9 @@ export default function Acoes() {
   const nav = useNavigate();
   const [qs, setQs] = useSearchParams();
   const [busca, setBusca] = useState('');
+  // Ações que mudaram de status nesta visita continuam na lista, para dar para voltar atrás.
+  const [mexidas, setMexidas] = useState<Set<string>>(new Set());
+  const mexeu = (id: string) => setMexidas((s) => new Set(s).add(id));
   const get = (k: string, def = 'todas') => qs.get(k) ?? def;
   const setF = (k: string, v: string) => {
     const n = new URLSearchParams(qs);
@@ -23,7 +26,7 @@ export default function Acoes() {
   const lista = useMemo(() => {
     const q = norm(busca);
     return d.acoes.filter((a) =>
-      (status === 'todas' || a.status === status) &&
+      (status === 'todas' || a.status === status || mexidas.has(a.id)) &&
       (fase === 'todas' || a.fase_id === fase) &&
       (macro === 'todas' || a.macroacao_id === macro) &&
       (dho === 'todas' || a.dho_frente_id === dho) &&
@@ -32,7 +35,7 @@ export default function Acoes() {
       (prio === 'todas' || prioridade(a) === prio) &&
       (!q || norm(`${a.codigo} ${a.nome} ${a.oque ?? ''} ${a.responsavel ?? ''} ${a.areas_envolvidas.join(' ')}`).includes(q)),
     ).sort((a, b) => (a.fase_id ?? '').localeCompare(b.fase_id ?? '') || porCodigo(a, b));
-  }, [d.acoes, busca, status, fase, macro, dho, evp, resp, prio]);
+  }, [d.acoes, busca, status, fase, macro, dho, evp, resp, prio, mexidas]);
 
   const responsaveis = [...new Set(d.acoes.flatMap((a) => [a.responsavel, ...a.areas_envolvidas]).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   const macroDe = (id: string | null) => d.macroacoes.find((m) => m.id === id);
@@ -93,18 +96,19 @@ export default function Acoes() {
       {lista.length === 0 && <Vazio>Nenhuma ação com esses filtros.</Vazio>}
 
       {modo === 'cards' ? (
-        <div className="cards">{lista.map((a) => <AcaoCard key={a.id} a={a} dados={d} mostrarMacro />)}</div>
+        <div className="cards">{lista.map((a) => <AcaoCard key={a.id} a={a} dados={d} mostrarMacro onMudou={mexeu} />)}</div>
       ) : (
         <div className="tabela-wrap">
           <table className="tabela">
             <thead>
-              <tr><th>Ação</th><th>Fase</th><th>Projeto</th><th>Pilar de DHO</th><th>Responsável</th><th>Prioridade</th><th className="num">Orçamento</th></tr>
+              <tr><th className="col-toggle">No plano</th><th>Ação</th><th>Fase</th><th>Projeto</th><th>Pilar de DHO</th><th>Responsável</th><th>Prioridade</th><th className="num">Orçamento</th></tr>
             </thead>
             <tbody>
               {lista.map((a) => {
                 const m = macroDe(a.macroacao_id);
                 return (
                   <tr key={a.id} className={a.status !== 'ativa' ? 'apagada' : ''} onClick={() => nav(`/acao/${a.id}`)}>
+                    <td className="col-toggle"><PlanoToggle a={a} onMudou={mexeu} /></td>
                     <td><Link to={`/acao/${a.id}`} onClick={(e) => e.stopPropagation()}><span className="codigo">{a.codigo}</span> {a.nome}</Link>{a.status !== 'ativa' && <> <StatusChip status={a.status} /></>}</td>
                     <td><FaseTag id={a.fase_id} curta /></td>
                     <td className="mini">{m ? `${m.codigo} · ${m.nome}` : '—'}</td>

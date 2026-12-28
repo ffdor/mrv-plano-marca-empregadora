@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { Acao, Dados, Macro } from '../types';
 import { FASE_COR, FASE_SOFT, faixa, nivel, prioridade } from '../util';
+import { useDados } from '../store';
 
 export function Logo() {
   return (
@@ -144,7 +145,7 @@ export function Pessoas({ resp, areas }: { resp: string | null; areas: string[] 
   );
 }
 
-export function AcaoCard({ a, dados, mostrarMacro }: { a: Acao; dados: Dados; mostrarMacro?: boolean }) {
+export function AcaoCard({ a, dados, mostrarMacro, onMudou }: { a: Acao; dados: Dados; mostrarMacro?: boolean; onMudou?: (id: string) => void }) {
   const m = dados.macroacoes.find((x) => x.id === a.macroacao_id);
   const fr = dados.frentes.find((x) => x.id === a.dho_frente_id);
   return (
@@ -152,7 +153,7 @@ export function AcaoCard({ a, dados, mostrarMacro }: { a: Acao; dados: Dados; mo
       <div className="acao-card-topo">
         <span className="codigo">{a.codigo}</span>
         <FaseTag id={a.fase_id} curta />
-        {a.status !== 'ativa' && <StatusChip status={a.status} />}
+        <span className="acao-card-toggle"><PlanoToggle a={a} rotulo onMudou={onMudou} /></span>
       </div>
       <p className="acao-card-nome">{a.nome}</p>
       {a.oque && <p className="acao-card-oque">{a.oque}</p>}
@@ -186,5 +187,31 @@ export function Confirmar({ texto, onSim, onNao }: { texto: string; onSim: () =>
         <button className="btn btn-sec" onClick={onNao}>Cancelar</button>
       </div>
     </Modal>
+  );
+}
+
+/** Botão de liga e desliga: a ação fica no plano ou vai para o backlog. Funciona dentro de links e linhas clicáveis. */
+export function PlanoToggle({ a, rotulo, onMudou }: { a: Pick<Acao, 'id' | 'status' | 'codigo'>; rotulo?: boolean; onMudou?: (id: string) => void }) {
+  const { statusAcao } = useDados();
+  if (a.status === 'juntada') return <Chip tom="cinza">Juntada</Chip>;
+  const noPlano = a.status === 'ativa';
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={noPlano}
+      aria-label={`${a.codigo ?? 'Ação'}: ${noPlano ? 'no plano. Mandar para o backlog' : 'no backlog. Trazer para o plano'}`}
+      title={noPlano ? 'No plano. Clique para mandar para o backlog' : 'No backlog. Clique para trazer para o plano'}
+      className={`switch-btn ${noPlano ? 'on' : ''} ${rotulo ? 'com-rot' : ''}`}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onMudou?.(a.id);
+        statusAcao(a.id, noPlano ? 'backlog' : 'ativa');
+      }}
+    >
+      <span className="switch-trilho"><i /></span>
+      {rotulo && <span className="switch-rot">{noPlano ? 'No plano' : 'Backlog'}</span>}
+    </button>
   );
 }

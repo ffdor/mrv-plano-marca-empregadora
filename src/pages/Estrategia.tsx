@@ -4,7 +4,7 @@ import { Editavel } from '../components/Editavel';
 import { Kpis } from '../components/Kpis';
 import { FASE_COR, faixa } from '../util';
 
-export default function Home() {
+export default function Estrategia() {
   const { dados, salvarTexto, salvarPilar, salvarFase } = useDados();
   const d = dados!;
   const txt = (k: string) => d.textos.find((t) => t.chave === k);

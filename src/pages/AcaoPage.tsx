@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useDados } from '../store';
 import type { Acao, Referencia } from '../types';
-import { AreaSelect, AreasInput, Campo, Chip, Confirmar, Escala, FaseTag, NivelSelect, Pessoas, PrioChip, StatusChip } from '../components/ui';
+import { AreaSelect, AreasInput, Campo, Chip, Confirmar, Escala, FaseTag, NivelSelect, Pessoas, PrioChip, StatusChip, PlanoToggle } from '../components/ui';
 import { FASE_COR, faixa, porCodigo } from '../util';
 
 const NOVA: Partial<Acao> = {
@@ -43,7 +43,7 @@ function AcaoInner() {
 }
 
 function AcaoVer({ a, onEditar }: { a: Acao; onEditar: () => void }) {
-  const { dados, statusAcao, excluirAcao } = useDados();
+  const { dados, excluirAcao } = useDados();
   const nav = useNavigate();
   const d = dados!;
   const [confirmar, setConfirmar] = useState(false);
@@ -83,9 +83,7 @@ function AcaoVer({ a, onEditar }: { a: Acao; onEditar: () => void }) {
         </div>
         <div className="acao-hero-botoes">
           <button className="btn" onClick={onEditar}>Editar</button>
-          {a.status === 'ativa'
-            ? <button className="btn btn-sec" onClick={() => statusAcao(a.id, 'backlog')}>Mandar para o backlog</button>
-            : <button className="btn btn-sec" onClick={() => statusAcao(a.id, 'ativa')}>Trazer para o plano</button>}
+          {a.status !== 'juntada' && <span className="toggle-caixa"><PlanoToggle a={a} rotulo /></span>}
           <button className="btn btn-perigo" onClick={() => setConfirmar(true)}>Excluir</button>
         </div>
       </section>

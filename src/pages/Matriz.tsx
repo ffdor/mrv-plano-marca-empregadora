@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useDados } from '../store';
 import type { Acao } from '../types';
-import { FaseTag, Modal, NivelSelect, Pessoas, PrioChip, StatusChip } from '../components/ui';
+import { FaseTag, PrioChip, StatusChip } from '../components/ui';
 import { FASE_COR, faixa, nivel, porCodigo } from '../util';
 
 const QUAD = [
@@ -18,7 +18,8 @@ export default function Matriz() {
   const [fase, setFase] = useState<string>('todas');
   const [macro, setMacro] = useState<string>('todas');
   const [verBacklog, setVerBacklog] = useState(false);
-  const [aberta, setAberta] = useState<string | null>(null);
+  const [hover, setHover] = useState<string | null>(null);
+  const nav = useNavigate();
   const [arrasto, setArrasto] = useState<{ id: string; x: number; y: number } | null>(null);
   const area = useRef<HTMLDivElement>(null);
   const moveu = useRef(false);
@@ -75,12 +76,12 @@ export default function Matriz() {
   const onUp = async (e: React.PointerEvent, a: Acao) => {
     const foi = moveu.current;
     setArrasto(null);
-    if (!foi) { setAberta(a.id); return; }
+    if (!foi) { nav(`/acao/${a.id}`); return; }
     const c = celulaDe(e.clientX, e.clientY);
     if (c.esforco !== a.esforco || c.impacto !== a.impacto) await moverAcao(a.id, c.impacto, c.esforco);
   };
 
-  const sel = d.acoes.find((a) => a.id === aberta);
+  const sel = !arrasto ? lista.find((a) => a.id === hover) : undefined;
   const contagem = QUAD.map((q) => lista.filter((a) => (q.x === 0 ? a.esforco! <= 2 : a.esforco! >= 3) && (q.y === 0 ? a.impacto! >= 4 : a.impacto! <= 3)).length);
 
   return (
@@ -89,7 +90,7 @@ export default function Matriz() {
         <div>
           <p className="eyebrow">Matriz de esforço e impacto</p>
           <h1 className="h1">Cada ponto é uma ação</h1>
-          <p className="nota">Arraste um ponto para mudar a nota. Clique para ver a ação e ajustar impacto e esforço.</p>
+          <p className="nota">Passe o mouse num ponto para ver o resumo da ação. Clique para abrir a ação. Arraste para mudar impacto e esforço.</p>
         </div>
         <div className="filtros-dir">
           <select value={fase} onChange={(e) => { setFase(e.target.value); setMacro('todas'); }}>
@@ -107,6 +108,7 @@ export default function Matriz() {
       <div className="matriz-wrap">
         <div className="eixo-y"><span>Impacto</span></div>
         <div className="matriz-col">
+          <div className="matriz-caixa">
           <div className="matriz" ref={area} onPointerMove={onMove}>
             {QUAD.map((q, i) => (
               <div key={q.nome} className="quad" style={{ left: q.x ? '40%' : 0, top: q.y ? '40%' : 0, width: q.x ? '60%' : '40%', height: q.y ? '60%' : '40%', background: q.cor }}>
@@ -127,7 +129,12 @@ export default function Matriz() {
                   key={a.id}
                   className={`ponto ${p.denso ? 'denso' : ''} ${a.status !== 'ativa' ? 'ponto-backlog' : ''} ${arr ? 'arrastando' : ''}`}
                   style={{ ...style, background: a.status !== 'ativa' ? '#fff' : FASE_COR[a.fase_id ?? 'F1'], borderColor: FASE_COR[a.fase_id ?? 'F1'] }}
-                  title={`${a.codigo} · ${a.nome}`}
+                  aria-label={`${a.codigo} · ${a.nome}`}
+                  onPointerEnter={() => setHover(a.id)}
+                  onPointerLeave={() => setHover((h) => (h === a.id ? null : h))}
+                  onFocus={() => setHover(a.id)}
+                  onBlur={() => setHover((h) => (h === a.id ? null : h))}
+                  onKeyDown={(e) => { if (e.key === 'Enter') nav(`/acao/${a.id}`); }}
                   onPointerDown={(e) => onDown(e, a)}
                   onPointerUp={(e) => onUp(e, a)}
                 >
@@ -135,6 +142,8 @@ export default function Matriz() {
                 </button>
               );
             })}
+          </div>
+          {sel && <Previa a={sel} p={pos.get(sel.id)!} />}
           </div>
           <div className="eixo-x"><span>Esforço baixo</span><b>Esforço</b><span>Esforço alto</span></div>
         </div>
@@ -145,33 +154,33 @@ export default function Matriz() {
         <span>{lista.length} ações na matriz</span>
       </div>
 
-      {sel && <PopupAcao a={sel} onClose={() => setAberta(null)} />}
     </div>
   );
 }
 
-function PopupAcao({ a, onClose }: { a: Acao; onClose: () => void }) {
-  const { dados, moverAcao } = useDados();
+function Previa({ a, p }: { a: Acao; p: { left: number; top: number } }) {
+  const { dados } = useDados();
   const m = dados!.macroacoes.find((x) => x.id === a.macroacao_id);
+  // A janelinha abre do lado com mais espaço, para não sair da matriz.
+  const lado = p.left > 58 ? 'esq' : 'dir';
+  const alto = p.top > 55;
+  const style: React.CSSProperties = {
+    ...(lado === 'dir' ? { left: `calc(${p.left}% + 18px)` } : { right: `calc(${100 - p.left}% + 18px)` }),
+    ...(alto ? { bottom: `calc(${100 - p.top}% - 24px)` } : { top: `calc(${p.top}% - 24px)` }),
+  };
   return (
-    <Modal titulo={`${a.codigo} · ${a.nome}`} onClose={onClose}>
-      <div className="chips"><FaseTag id={a.fase_id} /><StatusChip status={a.status} /><PrioChip a={a} /></div>
+    <div className="previa" style={style} role="tooltip">
+      <p className="previa-cod"><span className="codigo">{a.codigo}</span> <FaseTag id={a.fase_id} curta /> {a.status !== 'ativa' && <StatusChip status={a.status} />} <PrioChip a={a} /></p>
+      <p className="previa-nome">{a.nome}</p>
       {m && <p className="mini"><b>{m.codigo}</b> · {m.nome}</p>}
-      {a.oque && <p>{a.oque}</p>}
-      <Pessoas resp={a.responsavel} areas={a.areas_envolvidas} />
-      <p className="mini">Orçamento: <b>{faixa(a.orcamento_min, a.orcamento_max)}</b> · Quando: {a.quando || '—'}</p>
-      <div className="form-grid">
-        <label className="campo"><span className="campo-rot">Impacto ({nivel(a.impacto)})</span>
-          <NivelSelect value={a.impacto} onChange={(v) => v && moverAcao(a.id, v, a.esforco ?? 3)} />
-        </label>
-        <label className="campo"><span className="campo-rot">Esforço ({nivel(a.esforco)})</span>
-          <NivelSelect value={a.esforco} onChange={(v) => v && moverAcao(a.id, a.impacto ?? 3, v)} />
-        </label>
+      {a.oque && <p className="previa-oque">{a.oque}</p>}
+      <div className="previa-dados">
+        <span><span className="mini-rot">Responsável</span>{a.responsavel || 'A definir'}</span>
+        <span><span className="mini-rot">Impacto · Esforço</span>{nivel(a.impacto)} · {nivel(a.esforco)}</span>
+        <span><span className="mini-rot">Orçamento</span>{faixa(a.orcamento_min, a.orcamento_max)}</span>
+        <span><span className="mini-rot">Quando</span>{a.quando || '—'}</span>
       </div>
-      <div className="acoes-form">
-        <Link className="btn" to={`/acao/${a.id}`}>Abrir a ação</Link>
-        <button className="btn btn-sec" onClick={onClose}>Fechar</button>
-      </div>
-    </Modal>
+      <p className="previa-pe">Clique para abrir a ação</p>
+    </div>
   );
 }

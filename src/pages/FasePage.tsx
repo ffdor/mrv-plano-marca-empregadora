@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useDados } from '../store';
 import { Kpis } from '../components/Kpis';
 import { MacroForm } from '../components/MacroForm';
-import { Chip, Escala, FaseTag, PrioChip, StatusChip } from '../components/ui';
+import { Chip, Escala, FaseTag, PlanoToggle, PrioChip, StatusChip } from '../components/ui';
 import type { Macro } from '../types';
 import { FASE_COR, faixa, porCodigo } from '../util';
 
@@ -15,12 +15,28 @@ export default function FasePage() {
   const fase = d.fases.find((f) => f.id === id);
   const [verBacklog, setVerBacklog] = useState(false);
   const [editMacro, setEditMacro] = useState<Macro | 'nova' | null>(null);
+  // Ações que mudaram de status aqui continuam visíveis até sair da página.
+  const [mexidas, setMexidas] = useState<Set<string>>(new Set());
+  const mexeu = (aid: string) => setMexidas((s) => new Set(s).add(aid));
+  const loc = useLocation();
+  const [destaque, setDestaque] = useState<string | null>(null);
+  useEffect(() => { setMexidas(new Set()); }, [id]);
+  useEffect(() => {
+    if (!loc.hash) return;
+    const alvo = decodeURIComponent(loc.hash.slice(1));
+    const t = setTimeout(() => {
+      document.getElementById(alvo)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setDestaque(alvo);
+      setTimeout(() => setDestaque(null), 2200);
+    }, 60);
+    return () => clearTimeout(t);
+  }, [loc.hash, id]);
   if (!fase) return <p>Fase não encontrada.</p>;
 
   const macros = d.macroacoes.filter((m) => m.fase_id === id).sort(porCodigo);
   const ativas = d.acoes.filter((a) => a.fase_id === id && a.status === 'ativa');
   const backlogSoltas = d.acoes.filter((a) => a.fase_id === id && a.status === 'backlog' && !a.macroacao_id);
-  const semMacro = ativas.filter((a) => !a.macroacao_id || !d.macroacoes.some((m) => m.id === a.macroacao_id));
+  const semMacro = d.acoes.filter((a) => a.fase_id === id && (a.status === 'ativa' || mexidas.has(a.id)) && a.status !== 'juntada' && (!a.macroacao_id || !d.macroacoes.some((m) => m.id === a.macroacao_id)));
 
   return (
     <div className="pagina">
@@ -71,11 +87,11 @@ export default function FasePage() {
 
         <div className="macros">
           {macros.map((m) => {
-            const acoes = d.acoes.filter((a) => a.macroacao_id === m.id && (verBacklog ? a.status !== 'juntada' : a.status === 'ativa')).sort(porCodigo);
+            const acoes = d.acoes.filter((a) => a.macroacao_id === m.id && (verBacklog ? a.status !== 'juntada' : a.status === 'ativa' || mexidas.has(a.id))).sort(porCodigo);
             const at = acoes.filter((a) => a.status === 'ativa');
             const fr = d.frentes.find((f) => f.id === m.dho_frente_id);
             return (
-              <article key={m.id} className="macro" style={{ borderLeftColor: FASE_COR[id] }}>
+              <article key={m.id} id={`proj-${m.codigo}`} className={`macro ${destaque === `proj-${m.codigo}` ? 'macro-destaque' : ''}`} style={{ borderLeftColor: FASE_COR[id] }}>
                 <header className="macro-topo">
                   <div>
                     <p className="tag">{m.codigo} · {fr ? `Pilar de DHO ${fr.id.slice(1)} · ${m.dho_subfrente ?? fr.nome}` : 'Sem pilar de DHO'}</p>
@@ -97,6 +113,7 @@ export default function FasePage() {
                 <ul className="acoes-lista">
                   {acoes.map((a) => (
                     <li key={a.id} className={a.status !== 'ativa' ? 'apagada' : ''}>
+                      <PlanoToggle a={a} onMudou={mexeu} />
                       <Link to={`/acao/${a.id}`}>
                         <span className="codigo">{a.codigo}</span>
                         <span className="nome">{a.nome}</span>
@@ -118,8 +135,9 @@ export default function FasePage() {
           <article className="macro macro-solta">
             <header className="macro-topo"><div><p className="tag">Sem projeto</p><h3 className="macro-nome">Ações soltas da fase</h3></div></header>
             <ul className="acoes-lista">
-              {[...semMacro, ...(verBacklog ? backlogSoltas : [])].sort(porCodigo).map((a) => (
+              {[...new Map([...semMacro, ...(verBacklog ? backlogSoltas : [])].map((a) => [a.id, a])).values()].sort(porCodigo).map((a) => (
                 <li key={a.id} className={a.status !== 'ativa' ? 'apagada' : ''}>
+                  <PlanoToggle a={a} onMudou={mexeu} />
                   <Link to={`/acao/${a.id}`}>
                     <span className="codigo">{a.codigo}</span><span className="nome">{a.nome}</span><span className="resp">{a.responsavel}</span>
                     {a.status !== 'ativa' ? <StatusChip status={a.status} /> : <PrioChip a={a} />}
@@ -130,7 +148,7 @@ export default function FasePage() {
             </ul>
           </article>
         )}
-        <p className="nota">As ações no backlog ficam guardadas no banco e não aparecem aqui, a não ser com “Mostrar backlog”. <FaseTag id={id} /></p>
+        <p className="nota">Use o botão ao lado de cada ação para deixá-la no plano ou mandá-la para o backlog. As ações no backlog ficam guardadas e só aparecem aqui com “Mostrar backlog”. <FaseTag id={id} /></p>
       </section>
 
       {editMacro && <MacroForm macro={editMacro === 'nova' ? undefined : editMacro} faseId={id} onClose={() => setEditMacro(null)} />}
