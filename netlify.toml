@@ -20,6 +20,13 @@
   status = 200
 
 # Endereços antigos (sem o caminho) vão para o caminho novo.
+# A raiz precisa de force, porque o index.html existe nela.
+[[redirects]]
+  from = "/"
+  to = "/mrv/plano-de-marca-empregadora/"
+  status = 301
+  force = true
+
 [[redirects]]
   from = "/*"
   to = "/mrv/plano-de-marca-empregadora/:splat"
