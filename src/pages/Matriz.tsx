@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useDados } from '../store';
 import type { Acao } from '../types';
 import { FaseTag, PrioChip, StatusChip } from '../components/ui';
+import { AcaoPopup } from '../components/AcaoPopup';
 import { FASE_COR, faixa, nivel, porCodigo } from '../util';
 
 const QUAD = [
@@ -19,7 +19,7 @@ export default function Matriz() {
   const [macro, setMacro] = useState<string>('todas');
   const [verBacklog, setVerBacklog] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
-  const nav = useNavigate();
+  const [aberta, setAberta] = useState<string | null>(null);
   const [arrasto, setArrasto] = useState<{ id: string; x: number; y: number } | null>(null);
   const area = useRef<HTMLDivElement>(null);
   const moveu = useRef(false);
@@ -76,12 +76,13 @@ export default function Matriz() {
   const onUp = async (e: React.PointerEvent, a: Acao) => {
     const foi = moveu.current;
     setArrasto(null);
-    if (!foi) { nav(`/acao/${a.id}`); return; }
+    if (!foi) { setHover(null); setAberta(a.id); return; }
     const c = celulaDe(e.clientX, e.clientY);
     if (c.esforco !== a.esforco || c.impacto !== a.impacto) await moverAcao(a.id, c.impacto, c.esforco);
   };
 
-  const sel = !arrasto ? lista.find((a) => a.id === hover) : undefined;
+  const editar = d.acoes.find((a) => a.id === aberta);
+  const sel = !arrasto && !aberta ? lista.find((a) => a.id === hover) : undefined;
   const contagem = QUAD.map((q) => lista.filter((a) => (q.x === 0 ? a.esforco! <= 2 : a.esforco! >= 3) && (q.y === 0 ? a.impacto! >= 4 : a.impacto! <= 3)).length);
 
   return (
@@ -90,7 +91,7 @@ export default function Matriz() {
         <div>
           <p className="eyebrow">Matriz de esforço e impacto</p>
           <h1 className="h1">Cada ponto é uma ação</h1>
-          <p className="nota">Passe o mouse num ponto para ver o resumo da ação. Clique para abrir a ação. Arraste para mudar impacto e esforço.</p>
+          <p className="nota">Passe o mouse num ponto para ver o resumo da ação. Clique para editar, e dali abra a ação completa. Arraste para mudar impacto e esforço.</p>
         </div>
         <div className="filtros-dir">
           <select value={fase} onChange={(e) => { setFase(e.target.value); setMacro('todas'); }}>
@@ -134,7 +135,7 @@ export default function Matriz() {
                   onPointerLeave={() => setHover((h) => (h === a.id ? null : h))}
                   onFocus={() => setHover(a.id)}
                   onBlur={() => setHover((h) => (h === a.id ? null : h))}
-                  onKeyDown={(e) => { if (e.key === 'Enter') nav(`/acao/${a.id}`); }}
+                  onKeyDown={(e) => { if (e.key === 'Enter') setAberta(a.id); }}
                   onPointerDown={(e) => onDown(e, a)}
                   onPointerUp={(e) => onUp(e, a)}
                 >
@@ -153,6 +154,7 @@ export default function Matriz() {
         {verBacklog && <span><i className="leg-backlog" /> Backlog</span>}
         <span>{lista.length} ações na matriz</span>
       </div>
+      {editar && <AcaoPopup key={editar.id} a={editar} onClose={() => setAberta(null)} />}
 
     </div>
   );
@@ -180,7 +182,7 @@ function Previa({ a, p }: { a: Acao; p: { left: number; top: number } }) {
         <span><span className="mini-rot">Orçamento</span>{faixa(a.orcamento_min, a.orcamento_max)}</span>
         <span><span className="mini-rot">Quando</span>{a.quando || '—'}</span>
       </div>
-      <p className="previa-pe">Clique para abrir a ação</p>
+      <p className="previa-pe">Clique para editar</p>
     </div>
   );
 }

@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDados } from '../store';
 import { FaseTag } from '../components/ui';
-import { FASE_COR, faixa, prioridade } from '../util';
-import { diasAte, faseAtual, inicioDe, projetosNoTempo, rotuloData, saudacao, semDado, type ProjetoNoTempo } from '../plano';
+import { FASE_COR, prioridade } from '../util';
+import { diasAte, faseAtual, fimDe, inicioDe, projetosNoTempo, rotuloData, saudacao, semDado, type ProjetoNoTempo } from '../plano';
 
 const DIA = 86_400_000;
 
@@ -20,14 +20,13 @@ export default function Inicio({ nome }: { nome: string }) {
 
   const limiteAgora = hoje.getTime() + 45 * DIA;
   const limiteDepois = hoje.getTime() + 240 * DIA;
-  const emAndamento = projetos.filter((p) => p.inicio.getTime() <= limiteAgora && p.inicio.getTime() >= hoje.getTime() - 365 * DIA)
+  const agora = (ini: Date, fim: Date) => ini.getTime() <= limiteAgora && fim.getTime() >= hoje.getTime();
+  const emAndamento = projetos.filter((p) => p.acoes.some((x) => agora(x.inicio, x.fim)))
     .sort((x, y) => x.inicio.getTime() - y.inicio.getTime() || (x.m.codigo ?? '').localeCompare(y.m.codigo ?? ''));
   const aSeguir = projetos.filter((p) => p.inicio.getTime() > limiteAgora && p.inicio.getTime() <= limiteDepois)
     .sort((x, y) => x.inicio.getTime() - y.inicio.getTime());
 
-  const inicioPlano = new Date(2027, 0, 1);
-  const faltam = diasAte(inicioPlano, hoje);
-  const comecamLogo = ativas.filter((a) => inicioDe(a, hoje).getTime() <= limiteAgora).length;
+  const andando = ativas.filter((a) => agora(inicioDe(a, hoje), fimDe(a, hoje))).length;
 
   // Pontos de atenção: o que precisa de decisão ou de dono antes de andar.
   const proximas = ativas.filter((a) => inicioDe(a, hoje).getTime() <= hoje.getTime() + 120 * DIA);
@@ -47,9 +46,7 @@ export default function Inicio({ nome }: { nome: string }) {
   ].filter(Boolean) as { tom: string; titulo: string; texto: string; itens: { id: string; txt: string }[]; link?: string }[];
 
   const dataLonga = hoje.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const resumo = faltam > 0
-    ? `Faltam ${faltam} ${faltam === 1 ? 'dia' : 'dias'} para a fase 1 começar. ${comecamLogo} ações entram em campo nas próximas semanas.`
-    : `Estamos na fase ${fase.id.slice(1)}: ${fase.nome}. ${comecamLogo} ações estão em andamento ou começam nas próximas semanas.`;
+  const resumo = `${andando} ações em andamento ou começando nas próximas semanas, em ${emAndamento.length} projetos.`;
 
   return (
     <div className="pagina">
@@ -63,7 +60,6 @@ export default function Inicio({ nome }: { nome: string }) {
           <Num valor={ativas.length} rotulo="ações no plano" to="/acoes" />
           <Num valor={d.macroacoes.length} rotulo="projetos" to="/fase/F1" />
           <Num valor={backlog.length} rotulo="no backlog" to="/priorizar" />
-          <Num valor={faixa(ativas.reduce((s, a) => s + (a.orcamento_min ?? 0), 0), ativas.reduce((s, a) => s + (a.orcamento_max ?? 0), 0))} rotulo="orçamento estimado" pequeno />
         </div>
       </section>
 
@@ -178,7 +174,7 @@ function Num({ valor, rotulo, to, pequeno }: { valor: string | number; rotulo: s
 }
 
 function ProjetoLinha({ p, hoje, limite }: { p: ProjetoNoTempo; hoje: Date; limite: number }) {
-  const ja = p.acoes.filter((x) => x.inicio.getTime() <= limite);
+  const ja = p.acoes.filter((x) => x.inicio.getTime() <= limite && x.fim.getTime() >= hoje.getTime());
   const dias = diasAte(p.inicio, hoje);
   return (
     <div className="proj-linha" style={{ borderLeftColor: FASE_COR[p.m.fase_id ?? 'F1'] }}>

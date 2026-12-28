@@ -11,6 +11,7 @@ interface Store {
   excluirAcao: (id: string) => Promise<void>;
   moverAcao: (id: string, impacto: number, esforco: number) => Promise<void>;
   statusAcao: (id: string, status: Acao['status']) => Promise<void>;
+  datasAcao: (id: string, inicio: string, fim: string) => Promise<void>;
   salvarMacro: (m: Partial<Macro>) => Promise<Macro>;
   excluirMacro: (id: string) => Promise<void>;
   salvarKpi: (k: Partial<Kpi>) => Promise<Kpi>;
@@ -82,6 +83,11 @@ export function DadosProvider({ children }: { children: ReactNode }) {
     async statusAcao(id, status) {
       set((d) => ({ ...d, acoes: d.acoes.map((a) => (a.id === id ? { ...a, status } : a)) }));
       const r = await rpc<Acao>('mrv_status_acao', { p_id: id, p_status: status });
+      set((d) => ({ ...d, acoes: upsert(d.acoes, r) }));
+    },
+    async datasAcao(id, inicio, fim) {
+      set((d) => ({ ...d, acoes: d.acoes.map((a) => (a.id === id ? { ...a, inicio, fim } : a)) }));
+      const r = await rpc<Acao>('mrv_datas_acao', { p_id: id, p_inicio: inicio, p_fim: fim });
       set((d) => ({ ...d, acoes: upsert(d.acoes, r) }));
     },
     async salvarMacro(m) {

@@ -49,6 +49,9 @@ export interface Acao {
   porque: string | null;
   onde: string | null;
   quando: string | null;
+  inicio: string | null;
+  fim: string | null;
+  continua: boolean;
   quem: string | null;
   como: string | null;
   quanto: string | null;

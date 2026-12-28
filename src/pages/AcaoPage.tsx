@@ -7,7 +7,7 @@ import { FASE_COR, faixa, porCodigo } from '../util';
 
 const NOVA: Partial<Acao> = {
   nome: '', status: 'ativa', areas_envolvidas: [], referencias: [], impacto: 3, esforco: 3,
-  esforco_tempo: 3, esforco_pessoas: 3, esforco_financeiro: 3, origem: 'Nova (aplicação)',
+  esforco_tempo: 3, esforco_pessoas: 3, esforco_financeiro: 3, origem: 'Nova (aplicação)', continua: false,
 };
 
 export default function AcaoPage() {
@@ -261,6 +261,11 @@ function AcaoForm({ inicial, onCancel }: { inicial: Partial<Acao>; onCancel: () 
           {txt('onde', 'Onde')}
           {txt('quando', 'Quando')}
           {txt('quem', 'Quem')}
+          <div className="form-grid-2">
+            <Campo rotulo="Começa em"><input type="month" min="2027-01" max="2029-12" value={a.inicio?.slice(0, 7) ?? ''} onChange={(e) => up({ inicio: e.target.value ? `${e.target.value}-01` : null })} /></Campo>
+            <Campo rotulo="Termina em"><input type="month" min="2027-01" max="2029-12" value={a.fim?.slice(0, 7) ?? ''} onChange={(e) => up({ fim: e.target.value ? `${e.target.value}-01` : null })} /></Campo>
+          </div>
+          <label className="toggle" style={{ alignSelf: 'end', justifySelf: 'start' }}><input type="checkbox" checked={!!a.continua} onChange={(e) => up({ continua: e.target.checked })} /> Segue como rotina depois do fim</label>
           <div className="span2">{txt('como', 'Como', 3)}</div>
           {txt('quanto', 'Quanto (texto)')}
           <div className="form-grid-2">

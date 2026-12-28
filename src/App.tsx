@@ -11,6 +11,7 @@ import { primeiroNome } from './plano';
 import FasePage from './pages/FasePage';
 import AcaoPage from './pages/AcaoPage';
 import Matriz from './pages/Matriz';
+import LinhaDoTempo from './pages/LinhaDoTempo';
 import Priorizar from './pages/Priorizar';
 import Acoes from './pages/Acoes';
 import { Logo } from './components/ui';
@@ -90,6 +91,7 @@ const ICONES: Record<string, JSX.Element> = {
   estrategia: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="1" /></>,
   fase: <><rect x="3.5" y="4" width="17" height="16" rx="3" /><path d="M3.5 9h17M8 4v5" /></>,
   acoes: <><path d="M9 6h11M9 12h11M9 18h11" /><circle cx="4.5" cy="6" r="1.2" /><circle cx="4.5" cy="12" r="1.2" /><circle cx="4.5" cy="18" r="1.2" /></>,
+  tempo: <><path d="M3.5 5.5h7M7 12h10M12 18.5h8.5" strokeWidth="3" /></>,
   matriz: <><rect x="3.5" y="3.5" width="17" height="17" rx="3" /><path d="M12 3.5v17M3.5 12h17" /></>,
   priorizar: <><rect x="2.5" y="7" width="19" height="10" rx="5" /><circle cx="16.5" cy="12" r="3" /></>,
 };
@@ -118,6 +120,7 @@ function Shell({ email, nome }: { email: string; nome: string | null }) {
           ))}
           <p className="lateral-sec">Plano</p>
           <NavLink to="/acoes"><Icone nome="acoes" />Ações</NavLink>
+          <NavLink to="/linha-do-tempo"><Icone nome="tempo" />Linha do tempo</NavLink>
           <NavLink to="/matriz"><Icone nome="matriz" />Matriz</NavLink>
           <NavLink to="/priorizar"><Icone nome="priorizar" />Priorizar</NavLink>
         </nav>
@@ -148,6 +151,7 @@ function Shell({ email, nome }: { email: string; nome: string | null }) {
               <Route path="/fase/:id" element={<FasePage />} />
               <Route path="/acao/:id" element={<AcaoPage />} />
               <Route path="/acoes" element={<Acoes />} />
+              <Route path="/linha-do-tempo" element={<LinhaDoTempo />} />
               <Route path="/matriz" element={<Matriz />} />
               <Route path="/priorizar" element={<Priorizar />} />
               <Route path="*" element={<Inicio nome={primeiro} />} />

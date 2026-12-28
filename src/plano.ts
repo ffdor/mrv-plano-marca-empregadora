@@ -5,8 +5,18 @@ import { norm } from './util';
 const MESES = ['janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const INICIO_FASE: Record<string, Date> = { F1: new Date(2027, 0, 1), F2: new Date(2027, 6, 1), F3: new Date(2028, 6, 1) };
 
-/** Primeira data que o texto de "Quando" cita. Sem data no texto, vale o início da fase. */
-export function inicioDe(a: Pick<Acao, 'quando' | 'fase_id'>, hoje = new Date()): Date {
+/** "2027-03-01" → 1º de março de 2027, no fuso local. */
+export function dataDe(iso: string): Date {
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+  return new Date(y, m - 1, d || 1);
+}
+export function isoMes(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+}
+
+/** Mês de início da ação. Sem data gravada, lê o texto de "Quando"; sem data no texto, vale o início da fase. */
+export function inicioDe(a: Pick<Acao, 'quando' | 'fase_id'> & Partial<Pick<Acao, 'inicio'>>, hoje = new Date()): Date {
+  if (a.inicio) return dataDe(a.inicio);
   const t = norm(a.quando ?? '');
   const datas: Date[] = [];
   if (/imediat|ja em|desde ja/.test(t)) datas.push(hoje);
@@ -28,6 +38,12 @@ export function inicioDe(a: Pick<Acao, 'quando' | 'fase_id'>, hoje = new Date())
   return new Date(Math.min(...lista.map((d) => d.getTime())));
 }
 
+/** Último dia do mês de fim da ação. */
+export function fimDe(a: Pick<Acao, 'quando' | 'fase_id'> & Partial<Pick<Acao, 'inicio' | 'fim'>>, hoje = new Date()): Date {
+  const base = a.fim ? dataDe(a.fim) : inicioDe(a, hoje);
+  return new Date(base.getFullYear(), base.getMonth() + 1, 0, 23, 59);
+}
+
 export function rotuloData(d: Date) {
   const tri = Math.floor(d.getMonth() / 3) + 1;
   return `${tri}º tri de ${d.getFullYear()}`;
@@ -43,17 +59,18 @@ export function faseAtual(fases: Fase[], hoje = new Date()): Fase {
   return fases.find((f) => f.id === id) ?? fases[0];
 }
 
-export interface ProjetoNoTempo { m: Macro; inicio: Date; acoes: { a: Acao; inicio: Date }[] }
+export interface ProjetoNoTempo { m: Macro; inicio: Date; fim: Date; acoes: { a: Acao; inicio: Date; fim: Date }[] }
 
 /** Projetos com as ações no plano e a data de início de cada uma. */
 export function projetosNoTempo(d: Dados, hoje = new Date()): ProjetoNoTempo[] {
   return d.macroacoes.map((m) => {
     const acoes = d.acoes
       .filter((a) => a.macroacao_id === m.id && a.status === 'ativa')
-      .map((a) => ({ a, inicio: inicioDe(a, hoje) }))
+      .map((a) => ({ a, inicio: inicioDe(a, hoje), fim: fimDe(a, hoje) }))
       .sort((x, y) => x.inicio.getTime() - y.inicio.getTime());
     const inicio = acoes[0]?.inicio ?? INICIO_FASE[m.fase_id ?? 'F1'];
-    return { m, inicio, acoes };
+    const fim = new Date(Math.max(...acoes.map((x) => x.fim.getTime()), inicio.getTime()));
+    return { m, inicio, fim, acoes };
   }).filter((p) => p.acoes.length);
 }
 
