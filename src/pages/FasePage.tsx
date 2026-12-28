@@ -29,7 +29,7 @@ export default function FasePage() {
         <h1 className="hero-h1">{fase.nome}</h1>
         <p className="hero-lead">{fase.objetivo}</p>
         <div className="hero-nums">
-          <div><b>{macros.length}</b><span>macroações</span></div>
+          <div><b>{macros.length}</b><span>projetos</span></div>
           <div><b>{ativas.length}</b><span>ações no plano</span></div>
           <div><b>{faixa(ativas.reduce((s, a) => s + (a.orcamento_min ?? 0), 0), ativas.reduce((s, a) => s + (a.orcamento_max ?? 0), 0))}</b><span>orçamento estimado</span></div>
         </div>
@@ -61,11 +61,11 @@ export default function FasePage() {
         <div className="barra-filtros">
           <div>
             <p className="eyebrow">O que entra</p>
-            <h2 className="h2">Macroações e ações da fase {id.slice(1)}</h2>
+            <h2 className="h2">Projetos e ações da fase {id.slice(1)}</h2>
           </div>
           <div className="filtros-dir">
             <label className="toggle"><input type="checkbox" checked={verBacklog} onChange={(e) => setVerBacklog(e.target.checked)} /> Mostrar backlog</label>
-            <button className="btn btn-sec" onClick={() => setEditMacro('nova')}>+ Macroação</button>
+            <button className="btn btn-sec" onClick={() => setEditMacro('nova')}>+ Projeto</button>
           </div>
         </div>
 
@@ -106,9 +106,9 @@ export default function FasePage() {
                       </Link>
                     </li>
                   ))}
-                  {acoes.length === 0 && <li className="vazio-li">Nenhuma ação nesta macroação.</li>}
+                  {acoes.length === 0 && <li className="vazio-li">Nenhuma ação neste projeto.</li>}
                 </ul>
-                <button className="link mais" onClick={() => nav(`/acao/nova?macro=${m.id}&fase=${id}`)}>+ Ação nesta macroação</button>
+                <button className="link mais" onClick={() => nav(`/acao/nova?macro=${m.id}&fase=${id}`)}>+ Ação neste projeto</button>
               </article>
             );
           })}
@@ -116,7 +116,7 @@ export default function FasePage() {
 
         {(semMacro.length > 0 || (verBacklog && backlogSoltas.length > 0)) && (
           <article className="macro macro-solta">
-            <header className="macro-topo"><div><p className="tag">Sem macroação</p><h3 className="macro-nome">Ações soltas da fase</h3></div></header>
+            <header className="macro-topo"><div><p className="tag">Sem projeto</p><h3 className="macro-nome">Ações soltas da fase</h3></div></header>
             <ul className="acoes-lista">
               {[...semMacro, ...(verBacklog ? backlogSoltas : [])].sort(porCodigo).map((a) => (
                 <li key={a.id} className={a.status !== 'ativa' ? 'apagada' : ''}>

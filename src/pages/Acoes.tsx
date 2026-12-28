@@ -68,7 +68,7 @@ export default function Acoes() {
           {d.fases.map((f) => <option key={f.id} value={f.id}>Fase {f.id.slice(1)}</option>)}
         </select>
         <select value={macro} onChange={(e) => setF('macro', e.target.value)}>
-          <option value="todas">Todas as macroações</option>
+          <option value="todas">Todos os projetos</option>
           {d.macroacoes.slice().sort(porCodigo).map((m) => <option key={m.id} value={m.id}>{m.codigo} · {m.nome}</option>)}
         </select>
         <select value={dho} onChange={(e) => setF('dho', e.target.value)}>
@@ -98,7 +98,7 @@ export default function Acoes() {
         <div className="tabela-wrap">
           <table className="tabela">
             <thead>
-              <tr><th>Ação</th><th>Fase</th><th>Macroação</th><th>Pilar de DHO</th><th>Responsável</th><th>Prioridade</th><th className="num">Orçamento</th></tr>
+              <tr><th>Ação</th><th>Fase</th><th>Projeto</th><th>Pilar de DHO</th><th>Responsável</th><th>Prioridade</th><th className="num">Orçamento</th></tr>
             </thead>
             <tbody>
               {lista.map((a) => {

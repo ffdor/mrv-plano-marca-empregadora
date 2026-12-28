@@ -121,7 +121,7 @@ function AcaoVer({ a, onEditar }: { a: Acao; onEditar: () => void }) {
           <div className="card">
             <p className="mini-rot">Onde se conecta</p>
             <dl className="dl">
-              <dt>Macroação</dt><dd>{m ? `${m.codigo} · ${m.nome}` : '—'}</dd>
+              <dt>Projeto</dt><dd>{m ? `${m.codigo} · ${m.nome}` : '—'}</dd>
               <dt>Pilar de DHO</dt><dd>{fr ? `${fr.id.slice(1)} · ${fr.nome}` : '—'}</dd>
               <dt>Frente de DHO</dt><dd>{a.dho_subfrente || '—'}</dd>
               <dt>Projeto de DHO</dt><dd>{a.dho_projeto || '—'}</dd>
@@ -154,7 +154,7 @@ function AcaoVer({ a, onEditar }: { a: Acao; onEditar: () => void }) {
           </ul>
           {m && m.referencias.length > 0 && (
             <details className="mini">
-              <summary>Referências da macroação ({m.referencias.length})</summary>
+              <summary>Referências do projeto ({m.referencias.length})</summary>
               <ul className="refs">{m.referencias.map((r) => <li key={r.url}><a href={r.url} target="_blank" rel="noreferrer">{r.label} ↗</a>{r.como && <span>{r.como}</span>}</li>)}</ul>
             </details>
           )}
@@ -163,7 +163,7 @@ function AcaoVer({ a, onEditar }: { a: Acao; onEditar: () => void }) {
 
       {irmas.length > 0 && (
         <section className="bloco">
-          <p className="eyebrow">Na mesma macroação</p>
+          <p className="eyebrow">No mesmo projeto</p>
           <div className="chips">{irmas.map((x) => <Link key={x.id} to={`/acao/${x.id}`}><Chip>{x.codigo} · {x.nome}</Chip></Link>)}</div>
         </section>
       )}
@@ -235,12 +235,12 @@ function AcaoForm({ inicial, onCancel }: { inicial: Partial<Acao>; onCancel: () 
               {d.fases.map((f) => <option key={f.id} value={f.id}>Fase {f.id.slice(1)} · {f.nome}</option>)}
             </select>
           </Campo>
-          <Campo rotulo="Macroação">
+          <Campo rotulo="Projeto">
             <select value={a.macroacao_id ?? ''} onChange={(e) => {
               const m = d.macroacoes.find((x) => x.id === e.target.value);
               up({ macroacao_id: e.target.value || null, ...(m && !a.dho_frente_id ? { dho_frente_id: m.dho_frente_id, dho_subfrente: m.dho_subfrente } : {}) });
             }}>
-              <option value="">Sem macroação</option>
+              <option value="">Sem projeto</option>
               {macrosFase.map((m) => <option key={m.id} value={m.id}>{m.codigo} · {m.nome}</option>)}
             </select>
           </Campo>

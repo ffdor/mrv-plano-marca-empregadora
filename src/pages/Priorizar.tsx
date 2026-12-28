@@ -6,7 +6,7 @@ import { PrioChip } from '../components/ui';
 import { FASE_COR, faixa, porCodigo } from '../util';
 
 const MOTIVOS = [
-  'Peça pequena. Entra dentro de uma macroação se sobrar verba',
+  'Peça pequena. Entra dentro de um projeto se sobrar verba',
   'Repete ou cabe em outra ação do plano',
   'Depende de decisão de outra área. O plano registra a recomendação',
   'Custa mais do que move nos objetivos',
@@ -27,7 +27,7 @@ export default function Priorizar() {
 
   const grupos = [
     ...d.macroacoes.filter((m) => m.fase_id === fase).sort(porCodigo).map((m) => ({ id: m.id, titulo: `${m.codigo} · ${m.nome}`, acoes: filtrar(daFase.filter((a) => a.macroacao_id === m.id)) })),
-    { id: 'solta', titulo: 'Sem macroação', acoes: filtrar(daFase.filter((a) => !a.macroacao_id)) },
+    { id: 'solta', titulo: 'Sem projeto', acoes: filtrar(daFase.filter((a) => !a.macroacao_id)) },
   ].filter((g) => g.acoes.length);
 
   const totalGeral = d.acoes.filter((a) => a.status === 'ativa');

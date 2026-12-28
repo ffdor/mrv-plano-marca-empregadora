@@ -97,7 +97,7 @@ export default function Matriz() {
             {d.fases.map((f) => <option key={f.id} value={f.id}>Fase {f.id.slice(1)}</option>)}
           </select>
           <select value={macro} onChange={(e) => setMacro(e.target.value)}>
-            <option value="todas">Todas as macroações</option>
+            <option value="todas">Todos os projetos</option>
             {d.macroacoes.filter((m) => fase === 'todas' || m.fase_id === fase).sort(porCodigo).map((m) => <option key={m.id} value={m.id}>{m.codigo} · {m.nome}</option>)}
           </select>
           <label className="toggle"><input type="checkbox" checked={verBacklog} onChange={(e) => setVerBacklog(e.target.checked)} /> Mostrar backlog</label>

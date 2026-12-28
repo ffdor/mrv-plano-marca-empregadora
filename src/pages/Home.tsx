@@ -26,7 +26,7 @@ export default function Home() {
           </p>
           <div className="hero-nums">
             <div><b>{ativas.length}</b><span>ações no plano</span></div>
-            <div><b>{d.macroacoes.length}</b><span>macroações</span></div>
+            <div><b>{d.macroacoes.length}</b><span>projetos</span></div>
             <div><b>{d.acoes.filter((a) => a.status === 'backlog').length}</b><span>no backlog</span></div>
             <div><b>{faixa(ativas.reduce((s, a) => s + (a.orcamento_min ?? 0), 0), ativas.reduce((s, a) => s + (a.orcamento_max ?? 0), 0))}</b><span>orçamento estimado</span></div>
           </div>
@@ -82,7 +82,7 @@ export default function Home() {
                 <p className="ttl"><Editavel valor={f.nome} onSalvar={(v) => salvarFase({ ...f, nome: v })} /></p>
                 <p className="ct"><Editavel multilinha valor={f.objetivo} onSalvar={(v) => salvarFase({ ...f, objetivo: v })} /></p>
                 <div className="fase-nums">
-                  <span><b>{d.macroacoes.filter((m) => m.fase_id === f.id).length}</b> macroações</span>
+                  <span><b>{d.macroacoes.filter((m) => m.fase_id === f.id).length}</b> projetos</span>
                   <span><b>{af.length}</b> ações</span>
                   <span><b>{faixa(af.reduce((s, a) => s + (a.orcamento_min ?? 0), 0), af.reduce((s, a) => s + (a.orcamento_max ?? 0), 0))}</b></span>
                 </div>
@@ -105,7 +105,7 @@ export default function Home() {
               <p className="tag">Pilar de DHO {fr.id.slice(1)}</p>
               <p className="ttl">{fr.nome}</p>
               <p className="ct">{fr.descricao}</p>
-              <p className="mini">{ativas.filter((a) => a.dho_frente_id === fr.id).length} ações · {d.macroacoes.filter((m) => m.dho_frente_id === fr.id).length} macroações</p>
+              <p className="mini">{ativas.filter((a) => a.dho_frente_id === fr.id).length} ações · {d.macroacoes.filter((m) => m.dho_frente_id === fr.id).length} projetos</p>
               <Link className="link" to={`/acoes?dho=${fr.id}`}>Ver ações →</Link>
             </div>
           ))}

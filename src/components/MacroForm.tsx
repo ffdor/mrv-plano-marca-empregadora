@@ -13,7 +13,7 @@ export function MacroForm({ macro, faseId, onClose }: { macro?: Macro; faseId?: 
   const up = (p: Partial<Macro>) => setM((x) => ({ ...x, ...p }));
 
   async function salvar() {
-    if (!m.nome?.trim()) { setErro('Dê um nome à macroação.'); return; }
+    if (!m.nome?.trim()) { setErro('Dê um nome ao projeto.'); return; }
     setSalvando(true);
     try { await salvarMacro(m); onClose(); } catch (e) { setErro((e as Error).message); } finally { setSalvando(false); }
   }
@@ -21,7 +21,7 @@ export function MacroForm({ macro, faseId, onClose }: { macro?: Macro; faseId?: 
   const qtd = macro ? d.acoes.filter((a) => a.macroacao_id === macro.id).length : 0;
 
   return (
-    <Modal titulo={macro ? `Editar ${macro.codigo}` : 'Nova macroação'} onClose={onClose} largo>
+    <Modal titulo={macro ? `Editar ${macro.codigo}` : 'Novo projeto'} onClose={onClose} largo>
       <div className="form-grid">
         <Campo rotulo="Nome"><input value={m.nome ?? ''} onChange={(e) => up({ nome: e.target.value })} /></Campo>
         <Campo rotulo="Código"><input value={m.codigo ?? ''} placeholder="Gerado se ficar vazio" onChange={(e) => up({ codigo: e.target.value })} /></Campo>
@@ -52,11 +52,11 @@ export function MacroForm({ macro, faseId, onClose }: { macro?: Macro; faseId?: 
       <div className="acoes-form">
         <button className="btn" disabled={salvando} onClick={salvar}>{salvando ? 'Salvando…' : 'Salvar'}</button>
         <button className="btn btn-sec" onClick={onClose}>Cancelar</button>
-        {macro && <button className="btn btn-perigo empurra" onClick={() => setConfirmar(true)}>Excluir macroação</button>}
+        {macro && <button className="btn btn-perigo empurra" onClick={() => setConfirmar(true)}>Excluir projeto</button>}
       </div>
       {confirmar && macro && (
         <Confirmar
-          texto={`Excluir “${macro.nome}”? ${qtd ? `As ${qtd} ações dela continuam no banco, sem macroação.` : ''}`}
+          texto={`Excluir “${macro.nome}”? ${qtd ? `As ${qtd} ações dele continuam no banco, sem projeto.` : ''}`}
           onSim={async () => { await excluirMacro(macro.id); onClose(); }}
           onNao={() => setConfirmar(false)}
         />
