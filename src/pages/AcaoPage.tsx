@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useDados } from '../store';
 import type { Acao, Referencia } from '../types';
 import { AreaSelect, AreasInput, Campo, Chip, Confirmar, Escala, FaseTag, NivelSelect, Pessoas, PrioChip, StatusChip, PlanoToggle } from '../components/ui';
-import { FASE_COR, faixa, porCodigo } from '../util';
+import { FASE_COR, TIPOS, faixa, porCodigo } from '../util';
 
 const NOVA: Partial<Acao> = {
   nome: '', status: 'ativa', areas_envolvidas: [], referencias: [], impacto: 3, esforco: 3,
@@ -313,7 +313,12 @@ function AcaoForm({ inicial, onCancel }: { inicial: Partial<Acao>; onCancel: () 
           {txt('dor', 'Dor do diagnóstico que endereça')}
           {linha('publico', 'Público')}
           {linha('jornada', 'Momento da jornada')}
-          {linha('tipo', 'Tipo')}
+          <Campo rotulo="Tipo">
+            <select value={a.tipo ?? ''} onChange={(e) => up({ tipo: e.target.value || null })}>
+              <option value="">—</option>
+              {TIPOS.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </Campo>
           {linha('escopo', 'Escopo')}
           {linha('origem', 'Origem')}
           {linha('agrupamento', 'Agrupamento')}

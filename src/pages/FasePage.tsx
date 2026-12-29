@@ -3,9 +3,10 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useDados } from '../store';
 import { Kpis } from '../components/Kpis';
 import { MacroForm } from '../components/MacroForm';
-import { Chip, Escala, FaseTag, PlanoToggle, PrioChip, StatusChip } from '../components/ui';
+import { Chip, Escala, FaseIcone, FaseTag, PlanoToggle, StatusChip, TipoChip } from '../components/ui';
+import type { Acao } from '../types';
 import type { Macro } from '../types';
-import { FASE_COR, faixa, porCodigo } from '../util';
+import { FASE_COR, faixa, nivel, porCodigo } from '../util';
 
 export default function FasePage() {
   const { id = 'F1' } = useParams();
@@ -41,6 +42,7 @@ export default function FasePage() {
   return (
     <div className="pagina">
       <section className="fase-hero" style={{ background: FASE_COR[id] }}>
+        <FaseIcone id={id} tam={56} className="fase-hero-ico" />
         <p className="eyebrow claro">Fase {id.slice(1)} · {fase.periodo}</p>
         <h1 className="hero-h1">{fase.nome}</h1>
         <p className="hero-lead">{fase.objetivo}</p>
@@ -94,10 +96,9 @@ export default function FasePage() {
               <article key={m.id} id={`proj-${m.codigo}`} className={`macro ${destaque === `proj-${m.codigo}` ? 'macro-destaque' : ''}`} style={{ borderLeftColor: FASE_COR[id] }}>
                 <header className="macro-topo">
                   <div>
-                    <p className="tag">{m.codigo} · {fr ? `Pilar de DHO ${fr.id.slice(1)} · ${m.dho_subfrente ?? fr.nome}` : 'Sem pilar de DHO'}</p>
+                    <p className="tag macro-tag">{m.codigo} · {fr ? `Pilar de DHO ${fr.id.slice(1)} · ${m.dho_subfrente ?? fr.nome}` : 'Sem pilar de DHO'}</p>
                     <h3 className="macro-nome">{m.nome}</h3>
-                    <p className="ct">{m.oque}</p>
-                    {m.move && <p className="mini"><b>Move:</b> {m.move}</p>}
+                    {m.oque && <p className="ct">{m.oque}</p>}
                   </div>
                   <div className="macro-lado">
                     <Escala valor={m.impacto} rotulo="Impacto" />
@@ -110,21 +111,7 @@ export default function FasePage() {
                   <span><span className="mini-rot">Responsável</span> <b>{m.responsavel || 'A definir'}</b></span>
                   {m.areas_envolvidas.length > 0 && <span className="chips">{m.areas_envolvidas.map((a) => <Chip key={a}>{a}</Chip>)}</span>}
                 </div>
-                <ul className="acoes-lista">
-                  {acoes.map((a) => (
-                    <li key={a.id} className={a.status !== 'ativa' ? 'apagada' : ''}>
-                      <PlanoToggle a={a} onMudou={mexeu} />
-                      <Link to={`/acao/${a.id}`}>
-                        <span className="codigo">{a.codigo}</span>
-                        <span className="nome">{a.nome}</span>
-                        <span className="resp">{a.responsavel}</span>
-                        {a.status !== 'ativa' ? <StatusChip status={a.status} /> : <PrioChip a={a} />}
-                        <span className="din">{faixa(a.orcamento_min, a.orcamento_max)}</span>
-                      </Link>
-                    </li>
-                  ))}
-                  {acoes.length === 0 && <li className="vazio-li">Nenhuma ação neste projeto.</li>}
-                </ul>
+                <TabelaAcoes acoes={acoes} onMudou={mexeu} />
                 <button className="link mais" onClick={() => nav(`/acao/nova?macro=${m.id}&fase=${id}`)}>+ Ação neste projeto</button>
               </article>
             );
@@ -134,24 +121,50 @@ export default function FasePage() {
         {(semMacro.length > 0 || (verBacklog && backlogSoltas.length > 0)) && (
           <article className="macro macro-solta">
             <header className="macro-topo"><div><p className="tag">Sem projeto</p><h3 className="macro-nome">Ações soltas da fase</h3></div></header>
-            <ul className="acoes-lista">
-              {[...new Map([...semMacro, ...(verBacklog ? backlogSoltas : [])].map((a) => [a.id, a])).values()].sort(porCodigo).map((a) => (
-                <li key={a.id} className={a.status !== 'ativa' ? 'apagada' : ''}>
-                  <PlanoToggle a={a} onMudou={mexeu} />
-                  <Link to={`/acao/${a.id}`}>
-                    <span className="codigo">{a.codigo}</span><span className="nome">{a.nome}</span><span className="resp">{a.responsavel}</span>
-                    {a.status !== 'ativa' ? <StatusChip status={a.status} /> : <PrioChip a={a} />}
-                    <span className="din">{faixa(a.orcamento_min, a.orcamento_max)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <TabelaAcoes acoes={[...new Map([...semMacro, ...(verBacklog ? backlogSoltas : [])].map((a) => [a.id, a])).values()].sort(porCodigo)} onMudou={mexeu} />
           </article>
         )}
         <p className="nota">Use o botão ao lado de cada ação para deixá-la no plano ou mandá-la para o backlog. As ações no backlog ficam guardadas e só aparecem aqui com “Mostrar backlog”. <FaseTag id={id} /></p>
       </section>
 
       {editMacro && <MacroForm macro={editMacro === 'nova' ? undefined : editMacro} faseId={id} onClose={() => setEditMacro(null)} />}
+    </div>
+  );
+}
+
+function Pontos({ valor, rotulo }: { valor: number | null; rotulo: string }) {
+  return (
+    <span className="pontos" title={`${rotulo}: ${nivel(valor)}`} aria-label={`${rotulo}: ${nivel(valor)}`}>
+      {[1, 2, 3, 4, 5].map((n) => <i key={n} className={valor && n <= valor ? 'on' : ''} />)}
+    </span>
+  );
+}
+
+/** Ações de um projeto em tabela: tipo, responsável, impacto, esforço e orçamento. */
+function TabelaAcoes({ acoes, onMudou }: { acoes: Acao[]; onMudou: (id: string) => void }) {
+  return (
+    <div className="tab-acoes" role="table">
+      <div className="tab-cab" role="row">
+        <span className="tab-toggle" aria-hidden="true" />
+        <div className="tab-linha">
+          <span>Código</span><span>Ação</span><span>Tipo</span><span>Responsável</span><span>Impacto</span><span>Esforço</span><span className="dir">Orçamento</span>
+        </div>
+      </div>
+      {acoes.map((a) => (
+        <div key={a.id} role="row" className={`tab-row ${a.status !== 'ativa' ? 'apagada' : ''}`}>
+          <span className="tab-toggle"><PlanoToggle a={a} onMudou={onMudou} /></span>
+          <Link to={`/acao/${a.id}`} className="tab-linha">
+            <span><span className="codigo">{a.codigo}</span></span>
+            <span className="tab-nome">{a.nome}{a.status !== 'ativa' && <> <StatusChip status={a.status} /></>}</span>
+            <span><TipoChip tipo={a.tipo} /></span>
+            <span className="tab-resp">{a.responsavel || 'A definir'}</span>
+            <span><Pontos valor={a.impacto} rotulo="Impacto" /></span>
+            <span><Pontos valor={a.esforco} rotulo="Esforço" /></span>
+            <span className="din">{faixa(a.orcamento_min, a.orcamento_max)}</span>
+          </Link>
+        </div>
+      ))}
+      {acoes.length === 0 && <p className="vazio-li">Nenhuma ação neste projeto.</p>}
     </div>
   );
 }

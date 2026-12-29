@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDados } from '../store';
-import { FaseTag } from '../components/ui';
-import { FASE_COR, prioridade } from '../util';
-import { diasAte, faseAtual, fimDe, inicioDe, projetosNoTempo, rotuloData, saudacao, semDado, type ProjetoNoTempo } from '../plano';
+import { FaseIcone } from '../components/ui';
+import { FASE_COR, FASE_SOFT } from '../util';
+import { diasAte, faseAtual, fimDe, inicioDe, projetosNoTempo, saudacao, semDado, type ProjetoNoTempo } from '../plano';
+import type { Kpi } from '../types';
 
 const DIA = 86_400_000;
+const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const MESES_TL = 6;
 
 export default function Inicio({ nome }: { nome: string }) {
   const { dados } = useDados();
@@ -19,13 +22,9 @@ export default function Inicio({ nome }: { nome: string }) {
   const projetos = useMemo(() => projetosNoTempo(d, hoje), [d, hoje]);
 
   const limiteAgora = hoje.getTime() + 45 * DIA;
-  const limiteDepois = hoje.getTime() + 240 * DIA;
   const agora = (ini: Date, fim: Date) => ini.getTime() <= limiteAgora && fim.getTime() >= hoje.getTime();
   const emAndamento = projetos.filter((p) => p.acoes.some((x) => agora(x.inicio, x.fim)))
     .sort((x, y) => x.inicio.getTime() - y.inicio.getTime() || (x.m.codigo ?? '').localeCompare(y.m.codigo ?? ''));
-  const aSeguir = projetos.filter((p) => p.inicio.getTime() > limiteAgora && p.inicio.getTime() <= limiteDepois)
-    .sort((x, y) => x.inicio.getTime() - y.inicio.getTime());
-
   const andando = ativas.filter((a) => agora(inicioDe(a, hoje), fimDe(a, hoje))).length;
 
   // Pontos de atenção: o que precisa de decisão ou de dono antes de andar.
@@ -38,12 +37,12 @@ export default function Inicio({ nome }: { nome: string }) {
   const backlogSemMotivo = backlog.filter((a) => !a.motivo_backlog);
 
   const atencao = [
-    apostasPerto.length > 0 && { tom: 'laranja', titulo: `${apostasPerto.length} apostas grandes começam nos próximos 4 meses`, texto: 'Impacto e esforço altos. Vale fechar dono, verba e calendário antes de começar.', itens: apostasPerto.slice(0, 4).map((a) => ({ id: a.id, txt: `${a.codigo} · ${a.nome}` })) },
-    kpisSemBase.length > 0 && { tom: 'amarelo', titulo: `${kpisSemBase.length} indicadores da fase ${fase.id.slice(1)} sem linha de base ou meta`, texto: 'Sem o número de hoje e a meta, fica difícil mostrar que a fase andou.', itens: [], link: `/fase/${fase.id}` },
-    outraArea.length > 0 && { tom: 'neutro', titulo: `${outraArea.length} ações próximas dependem de outra área`, texto: 'A marca empregadora comunica, mas a decisão é de outra área. Combine com quem decide.', itens: outraArea.slice(0, 3).map((a) => ({ id: a.id, txt: `${a.codigo} · ${a.nome} · ${a.responsavel ?? 'sem dono'}` })) },
-    semDono.length > 0 && { tom: 'laranja', titulo: `${semDono.length} ações próximas sem responsável`, texto: 'Defina quem toca cada uma.', itens: semDono.slice(0, 4).map((a) => ({ id: a.id, txt: `${a.codigo} · ${a.nome}` })) },
-    backlogSemMotivo.length > 0 && { tom: 'neutro', titulo: `${backlogSemMotivo.length} ações no backlog sem motivo registrado`, texto: 'Registrar o motivo ajuda na revisão do plano.', itens: [], link: '/priorizar' },
-  ].filter(Boolean) as { tom: string; titulo: string; texto: string; itens: { id: string; txt: string }[]; link?: string }[];
+    apostasPerto.length > 0 && { titulo: `${apostasPerto.length} apostas grandes começam nos próximos 4 meses`, texto: 'Impacto e esforço altos. Vale fechar dono, verba e calendário antes de começar.', itens: apostasPerto.slice(0, 4).map((a) => ({ id: a.id, txt: `${a.codigo} · ${a.nome}` })) },
+    kpisSemBase.length > 0 && { titulo: `${kpisSemBase.length} indicadores da fase ${fase.id.slice(1)} sem linha de base ou meta`, texto: 'Sem o número de hoje e a meta, fica difícil mostrar que a fase andou.', itens: [], link: `/fase/${fase.id}` },
+    outraArea.length > 0 && { titulo: `${outraArea.length} ações próximas dependem de outra área`, texto: 'A marca empregadora comunica, mas a decisão é de outra área. Combine com quem decide.', itens: outraArea.slice(0, 3).map((a) => ({ id: a.id, txt: `${a.codigo} · ${a.nome} · ${a.responsavel ?? 'sem dono'}` })) },
+    semDono.length > 0 && { titulo: `${semDono.length} ações próximas sem responsável`, texto: 'Defina quem toca cada uma.', itens: semDono.slice(0, 4).map((a) => ({ id: a.id, txt: `${a.codigo} · ${a.nome}` })) },
+    backlogSemMotivo.length > 0 && { titulo: `${backlogSemMotivo.length} ações no backlog sem motivo registrado`, texto: 'Registrar o motivo ajuda na revisão do plano.', itens: [], link: '/priorizar' },
+  ].filter(Boolean) as { titulo: string; texto: string; itens: { id: string; txt: string }[]; link?: string }[];
 
   const dataLonga = hoje.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const resumo = `${andando} ações em andamento ou começando nas próximas semanas, em ${emAndamento.length} projetos.`;
@@ -56,10 +55,19 @@ export default function Inicio({ nome }: { nome: string }) {
           <h1 className="ola-h1">{saudacao(hoje)}, {nome}.</h1>
           <p className="ola-lead">{resumo}</p>
         </div>
-        <div className="ola-nums">
-          <Num valor={ativas.length} rotulo="ações no plano" to="/acoes" />
-          <Num valor={d.macroacoes.length} rotulo="projetos" to="/fase/F1" />
-          <Num valor={backlog.length} rotulo="no backlog" to="/priorizar" />
+      </section>
+
+      <section className="card painel">
+        <div className="painel-topo">
+          <div>
+            <p className="eyebrow"><FaseIcone id={fase.id} tam={14} /> Indicadores da fase {fase.id.slice(1)}</p>
+            <h2 className="painel-h">Os números que mostram se a fase andou</h2>
+          </div>
+          <Link className="link" to={`/fase/${fase.id}`}>Atualizar na fase {fase.id.slice(1)} →</Link>
+        </div>
+        <div className="medidores">
+          {kpisFase.map((k) => <Medidor key={k.id} k={k} cor={FASE_COR[fase.id]} />)}
+          {kpisFase.length === 0 && <p className="mini">A fase ainda não tem indicadores.</p>}
         </div>
       </section>
 
@@ -91,7 +99,7 @@ export default function Inicio({ nome }: { nome: string }) {
           {atencao.length === 0 && <p className="mini">Nada pedindo atenção agora.</p>}
           <div className="atencao-lista">
             {atencao.map((x) => (
-              <div key={x.titulo} className={`atencao atencao-${x.tom}`}>
+              <div key={x.titulo} className="atencao">
                 <p className="atencao-t">{x.titulo}</p>
                 <p className="mini">{x.texto}</p>
                 {x.itens.length > 0 && (
@@ -104,81 +112,75 @@ export default function Inicio({ nome }: { nome: string }) {
         </section>
       </div>
 
-      <section className="card painel">
-        <div className="painel-topo">
-          <div>
-            <p className="eyebrow">A seguir</p>
-            <h2 className="painel-h">O que vem depois, nos próximos meses</h2>
-          </div>
-          <Link className="link" to="/fase/F2">Ver a fase 2 →</Link>
-        </div>
-        {aSeguir.length === 0 && <p className="mini">Nenhum projeto começa nesse intervalo.</p>}
-        <div className="linha-tempo">
-          {agrupar(aSeguir).map(([rot, ps]) => (
-            <div key={rot} className="lt-col">
-              <p className="lt-rot">{rot}</p>
-              {ps.map((p) => (
-                <Link key={p.m.id} to={`/fase/${p.m.fase_id}#proj-${p.m.codigo}`} className="lt-item" style={{ borderLeftColor: FASE_COR[p.m.fase_id ?? 'F1'] }}>
-                  <span className="codigo">{p.m.codigo}</span> <b>{p.m.nome}</b>
-                  <span className="mini">{p.acoes.length} ações · {p.m.responsavel ?? 'Responsável a definir'}</span>
-                </Link>
-              ))}
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="card painel">
-        <div className="painel-topo">
-          <div>
-            <p className="eyebrow">Indicadores da fase {fase.id.slice(1)}</p>
-            <h2 className="painel-h">Os números que mostram se a fase andou</h2>
-          </div>
-          <Link className="link" to={`/fase/${fase.id}`}>Editar na fase {fase.id.slice(1)} →</Link>
-        </div>
-        <div className="kpi-cards">
-          {kpisFase.map((k) => (
-            <div key={k.id} className="kpi-card" style={{ borderTopColor: FASE_COR[fase.id] }}>
-              <p className="kpi-card-ind">{k.indicador}{k.ligado_dho && <span className="dhob">DHO</span>}</p>
-              <div className="kpi-card-vals">
-                <div><span className="mini-rot">Hoje</span><b className={semDado(k.hoje) ? 'falta' : ''}>{k.hoje || 'a medir'}</b></div>
-                <div><span className="mini-rot">Meta</span><b className={semDado(k.meta) ? 'falta' : ''}>{k.meta || 'a definir'}</b></div>
-              </div>
-              {k.fonte && <p className="mini">{k.fonte}</p>}
-            </div>
-          ))}
-          {kpisFase.length === 0 && <p className="mini">A fase ainda não tem indicadores.</p>}
-        </div>
-      </section>
-
-      <section className="fases-rapidas">
-        {d.fases.map((f) => {
-          const af = ativas.filter((a) => a.fase_id === f.id);
-          return (
-            <Link key={f.id} to={`/fase/${f.id}`} className={`fase-rapida ${f.id === fase.id ? 'atual' : ''}`} style={{ borderTopColor: FASE_COR[f.id] }}>
-              <FaseTag id={f.id} />
-              <b>{f.nome}</b>
-              <span className="mini">{f.periodo} · {d.macroacoes.filter((m) => m.fase_id === f.id).length} projetos · {af.length} ações</span>
-              <span className="mini">{af.filter((a) => prioridade(a) === 'Ganho rápido').length} ganhos rápidos · {af.filter((a) => prioridade(a) === 'Aposta').length} apostas</span>
-            </Link>
-          );
-        })}
-      </section>
+      <LinhaCurta projetos={projetos} hoje={hoje} />
     </div>
   );
 }
 
-function Num({ valor, rotulo, to, pequeno }: { valor: string | number; rotulo: string; to?: string; pequeno?: boolean }) {
-  const dentro = <><b className={pequeno ? 'peq' : ''}>{valor}</b><span>{rotulo}</span></>;
-  return to ? <Link to={to} className="ola-num">{dentro}</Link> : <div className="ola-num">{dentro}</div>;
+/** Lê o primeiro número de um texto como "6,92", "+70 ou mais" ou "85% ou mais". */
+function numero(t: string | null | undefined): number | null {
+  const m = (t ?? '').match(/[+-]?\d+(?:[.,]\d+)?/);
+  return m ? Number(m[0].replace(',', '.')) : null;
+}
+
+function direcao(t: string | null | undefined) {
+  const s = (t ?? '').toLowerCase();
+  if (/subir|subindo|aumentar|liderar/.test(s)) return 'sobe';
+  if (/cair|reduzir|diminuir/.test(s)) return 'cai';
+  return null;
+}
+
+/** Velocímetro do indicador: o ponteiro mostra quanto do caminho até a meta já foi feito. */
+function Medidor({ k, cor }: { k: Kpi; cor: string }) {
+  const h = semDado(k.hoje) ? null : numero(k.hoje);
+  const m = semDado(k.meta) ? null : numero(k.meta);
+  const p = h != null && m != null && m !== 0 ? Math.max(0, Math.min(1, h / m)) : null;
+  const dir = direcao(k.meta);
+  const R = 62, CX = 80, CY = 76;
+  const ponto = (f: number, r = R) => {
+    const ang = Math.PI * (1 - f);
+    return [CX + r * Math.cos(ang), CY - r * Math.sin(ang)];
+  };
+  const arco = (f: number) => {
+    const [x, y] = ponto(f);
+    return `M ${CX - R} ${CY} A ${R} ${R} 0 0 1 ${x.toFixed(2)} ${y.toFixed(2)}`;
+  };
+  const [nx, ny] = ponto(p ?? 0, R - 14);
+  const valor = h != null ? k.hoje : semDado(k.hoje) ? 'a medir' : k.hoje;
+  const meta = k.meta && !semDado(k.meta) ? k.meta : null;
+
+  return (
+    <div className={`medidor ${p == null ? 'sem-leitura' : ''}`}>
+      <svg viewBox="0 0 160 92" className="medidor-svg" aria-hidden="true">
+        <path d={`M ${CX - R} ${CY} A ${R} ${R} 0 0 1 ${CX + R} ${CY}`} className="medidor-trilho" />
+        {[0, 0.25, 0.5, 0.75, 1].map((f) => {
+          const [x1, y1] = ponto(f, R + 7), [x2, y2] = ponto(f, R + 12);
+          return <line key={f} x1={x1} y1={y1} x2={x2} y2={y2} className="medidor-marca" />;
+        })}
+        {p != null && p > 0 && <path d={arco(p)} className="medidor-arco" style={{ stroke: cor }} />}
+        {p != null && <line x1={CX} y1={CY} x2={nx} y2={ny} className="medidor-ponteiro" />}
+        <circle cx={CX} cy={CY} r="5" className="medidor-eixo" style={{ fill: p != null ? 'var(--verde-escuro, #013d21)' : '#c9c2b4' }} />
+      </svg>
+      <div className="medidor-num">
+        <b className={h == null ? 'falta' : ''}>{valor}</b>
+        <span className="mini">
+          {p != null ? `${Math.round(p * 100)}% da meta` : meta ? `meta: ${meta}` : dir === 'sobe' ? 'meta: subir' : dir === 'cai' ? 'meta: cair' : 'meta a definir'}
+        </span>
+      </div>
+      <p className="medidor-ind">{k.indicador}</p>
+      {p != null && meta && <p className="mini">Meta: {meta}</p>}
+      {p == null && <p className="mini medidor-falta">{dir === 'cai' ? '↓ ' : dir === 'sobe' ? '↑ ' : ''}{h == null ? 'Falta a linha de base' : 'Falta um número na meta'}</p>}
+    </div>
+  );
 }
 
 function ProjetoLinha({ p, hoje, limite }: { p: ProjetoNoTempo; hoje: Date; limite: number }) {
   const ja = p.acoes.filter((x) => x.inicio.getTime() <= limite && x.fim.getTime() >= hoje.getTime());
   const dias = diasAte(p.inicio, hoje);
+  const f = p.m.fase_id ?? 'F1';
   return (
-    <div className="proj-linha" style={{ borderLeftColor: FASE_COR[p.m.fase_id ?? 'F1'] }}>
-      <Link to={`/fase/${p.m.fase_id}#proj-${p.m.codigo}`} className="proj-nome"><span className="codigo">{p.m.codigo}</span> {p.m.nome}</Link>
+    <div className="proj-linha" style={{ borderLeftColor: FASE_COR[f] }}>
+      <Link to={`/fase/${f}#proj-${p.m.codigo}`} className="proj-nome"><FaseIcone id={f} tam={15} cor={FASE_COR[f]} /> <span className="codigo">{p.m.codigo}</span> {p.m.nome}</Link>
       <span className="mini">{dias > 0 ? `começa em ${dias} ${dias === 1 ? 'dia' : 'dias'}` : 'em andamento'} · {ja.length} de {p.acoes.length} ações · {p.m.responsavel ?? 'Responsável a definir'}</span>
       <div className="proj-acoes">
         {ja.slice(0, 3).map(({ a }) => <Link key={a.id} to={`/acao/${a.id}`} className="proj-acao" title={a.nome}><span className="codigo">{a.codigo}</span> {a.nome}</Link>)}
@@ -188,8 +190,66 @@ function ProjetoLinha({ p, hoje, limite }: { p: ProjetoNoTempo; hoje: Date; limi
   );
 }
 
-function agrupar(ps: ProjetoNoTempo[]): [string, ProjetoNoTempo[]][] {
-  const m = new Map<string, ProjetoNoTempo[]>();
-  ps.forEach((p) => { const k = rotuloData(p.inicio); m.set(k, [...(m.get(k) ?? []), p]); });
-  return [...m.entries()];
+/** Linha do tempo dos próximos seis meses, um projeto por linha. */
+function LinhaCurta({ projetos, hoje }: { projetos: ProjetoNoTempo[]; hoje: Date }) {
+  const base = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+  const meses = Array.from({ length: MESES_TL }, (_, i) => new Date(base.getFullYear(), base.getMonth() + i, 1));
+  const fimJanela = new Date(base.getFullYear(), base.getMonth() + MESES_TL, 0, 23, 59);
+  const idx = (dt: Date) => (dt.getFullYear() - base.getFullYear()) * 12 + dt.getMonth() - base.getMonth();
+
+  const linhas = projetos
+    .map((p) => {
+      const dentro = p.acoes.filter((x) => x.inicio <= fimJanela && x.fim >= base);
+      if (!dentro.length) return null;
+      const ini = Math.max(0, Math.min(...dentro.map((x) => idx(x.inicio))));
+      const fim = Math.min(MESES_TL - 1, Math.max(...dentro.map((x) => idx(x.fim))));
+      return { p, ini, fim, n: dentro.length };
+    })
+    .filter((x): x is { p: ProjetoNoTempo; ini: number; fim: number; n: number } => !!x)
+    .sort((a, b) => a.ini - b.ini || (a.p.m.fase_id ?? '').localeCompare(b.p.m.fase_id ?? '') || (a.p.m.codigo ?? '').localeCompare(b.p.m.codigo ?? ''));
+
+  const mesHoje = 0;
+  const posHoje = (hoje.getDate() - 1) / new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate();
+
+  return (
+    <section className="card painel">
+      <div className="painel-topo">
+        <div>
+          <p className="eyebrow">Próximos 6 meses</p>
+          <h2 className="painel-h">Linha do tempo</h2>
+        </div>
+        <Link className="link" to="/linha-do-tempo">Ver a linha do tempo completa →</Link>
+      </div>
+      {linhas.length === 0 && <p className="mini">Nenhum projeto nesse período.</p>}
+      {linhas.length > 0 && (
+        <div className="ltc" style={{ ['--meses' as string]: MESES_TL }}>
+          <div className="ltc-cab">
+            <span />
+            {meses.map((m) => <span key={m.toISOString()} className="ltc-mes">{MES[m.getMonth()]}{m.getMonth() === 0 || m === meses[0] ? `/${String(m.getFullYear()).slice(2)}` : ''}</span>)}
+          </div>
+          <div className="ltc-corpo">
+            <div className="ltc-grade" aria-hidden="true">
+              <span />
+              {meses.map((m) => <span key={m.toISOString()} />)}
+            </div>
+            <i className="ltc-hoje" style={{ ['--pos' as string]: mesHoje + posHoje }} title="Hoje" />
+            {linhas.map(({ p, ini, fim, n }) => {
+              const f = p.m.fase_id ?? 'F1';
+              return (
+                <Link key={p.m.id} to={`/fase/${f}#proj-${p.m.codigo}`} className="ltc-linha">
+                  <span className="ltc-rot"><FaseIcone id={f} tam={14} cor={FASE_COR[f]} /><span className="codigo">{p.m.codigo}</span> <span className="ltc-nome">{p.m.nome}</span></span>
+                  <span className="ltc-barra" style={{ gridColumn: `${ini + 2} / ${fim + 3}`, background: FASE_SOFT[f], borderColor: FASE_COR[f] }}>
+                    <b style={{ color: FASE_COR[f] === '#016d3b' ? '#016d3b' : '#013d21' }}>{n} {n === 1 ? 'ação' : 'ações'}</b>
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+          <div className="ltc-leg">
+            {['F1', 'F2', 'F3'].map((f) => <span key={f}><FaseIcone id={f} tam={14} cor={FASE_COR[f]} /> Fase {f.slice(1)}</span>)}
+          </div>
+        </div>
+      )}
+    </section>
+  );
 }

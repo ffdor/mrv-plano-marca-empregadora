@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { Acao, Dados, Macro } from '../types';
-import { FASE_COR, FASE_SOFT, faixa, nivel, prioridade } from '../util';
+import { FASE_COR, FASE_SOFT, faixa, nivel, norm, prioridade } from '../util';
 import { useDados } from '../store';
 
 export function Logo() {
@@ -12,13 +12,34 @@ export function Logo() {
   );
 }
 
+// Um ícone por fase: a casa arrumada (F1), a porta aberta para quem chega (F2) e o brilho de quem encanta (F3).
+const FASE_ICONE: Record<string, ReactNode> = {
+  F1: <><path d="M4 11.2 12 4.5l8 6.7" /><path d="M6.2 9.6V19.5h11.6V9.6" /><path d="M10 19.5v-5h4v5" /></>,
+  F2: <><path d="M5 20h14" /><path d="M7 20V4.5h8.5V20" /><path d="M15.5 4.5 11 6.2V21.6l4.5-1.6" /><circle cx="12.9" cy="13" r=".6" fill="currentColor" /></>,
+  F3: <><path d="M12 3.5c.7 4.2 2.3 5.8 6.5 6.5-4.2.7-5.8 2.3-6.5 6.5-.7-4.2-2.3-5.8-6.5-6.5 4.2-.7 5.8-2.3 6.5-6.5Z" /><path d="M18.5 15.5c.3 1.6.9 2.2 2.5 2.5-1.6.3-2.2.9-2.5 2.5-.3-1.6-.9-2.2-2.5-2.5 1.6-.3 2.2-.9 2.5-2.5Z" /></>,
+};
+
+export function FaseIcone({ id, tam = 16, className, cor }: { id: string | null; tam?: number; className?: string; cor?: string }) {
+  if (!id || !FASE_ICONE[id]) return null;
+  return (
+    <svg className={`fase-ico ${className ?? ''}`} width={tam} height={tam} viewBox="0 0 24 24" fill="none" stroke={cor ?? 'currentColor'} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {FASE_ICONE[id]}
+    </svg>
+  );
+}
+
 export function FaseTag({ id, curta }: { id: string | null; curta?: boolean }) {
   if (!id) return null;
   return (
     <span className="tag-fase" style={{ background: FASE_SOFT[id], color: id === 'F3' ? '#8a3f00' : '#014d2a' }}>
-      <i style={{ background: FASE_COR[id] }} /> {curta ? id : `Fase ${id.slice(1)}`}
+      <FaseIcone id={id} tam={13} cor={FASE_COR[id]} /> {curta ? id : `Fase ${id.slice(1)}`}
     </span>
   );
+}
+
+export function TipoChip({ tipo }: { tipo: string | null }) {
+  if (!tipo) return <span className="tipo tipo-vazio">Sem tipo</span>;
+  return <span className={`tipo tipo-${norm(tipo).replace(/[^a-z]+/g, '-')}`}>{tipo}</span>;
 }
 
 export function Chip({ children, tom = 'neutro', title }: { children: ReactNode; tom?: 'neutro' | 'verde' | 'laranja' | 'cinza' | 'amarelo'; title?: string }) {

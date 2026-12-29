@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useDados } from '../store';
 import type { Acao, Macro } from '../types';
 import { AcaoPopup } from '../components/AcaoPopup';
+import { FaseIcone } from '../components/ui';
 import { FASE_COR, FASE_SOFT, porCodigo } from '../util';
 import { fimDe, inicioDe, isoMes } from '../plano';
 
@@ -246,7 +247,7 @@ export default function LinhaDoTempo() {
               {grupos.map((g) => (
                 <div key={g.f.id}>
                   <div className="tl-linha tl-linha-fase">
-                    <div className="tl-rot tl-rot-fase" style={{ borderLeftColor: FASE_COR[g.f.id] }}>Fase {g.f.id.slice(1)}</div>
+                    <div className="tl-rot tl-rot-fase" style={{ borderLeftColor: FASE_COR[g.f.id] }}><FaseIcone id={g.f.id} tam={15} cor={FASE_COR[g.f.id]} /> Fase {g.f.id.slice(1)}</div>
                     <div className="tl-trilho tl-fase-nome" style={{ width: largura }}><span>{g.f.nome}</span></div>
                   </div>
                   {g.projetos.map(({ m, acoes: lista }) => (
@@ -265,7 +266,7 @@ export default function LinhaDoTempo() {
       </div>
 
       <div className="legenda">
-        {d.fases.map((f) => <span key={f.id}><i style={{ background: FASE_COR[f.id] }} /> Fase {f.id.slice(1)}</span>)}
+        {d.fases.map((f) => <span key={f.id}><FaseIcone id={f.id} tam={14} cor={FASE_COR[f.id]} /> Fase {f.id.slice(1)}</span>)}
         <span><i className="leg-rotina" /> Segue como rotina</span>
         {verBacklog && <span><i className="leg-backlog" /> Backlog</span>}
         <span>As datas saíram do campo "Quando" de cada ação. Ajuste aqui e elas ficam gravadas.</span>

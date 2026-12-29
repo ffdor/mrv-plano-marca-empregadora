@@ -26,6 +26,8 @@ export function prioridade(a: Pick<Acao, 'impacto' | 'esforco'>) {
   return 'Repensar';
 }
 
+export const TIPOS = ['Ação pontual', 'Ação estruturante', 'Campanha', 'Conteúdo'];
+
 export const FASE_COR: Record<string, string> = { F1: '#016d3b', F2: '#00c97b', F3: '#ff7c00' };
 export const FASE_SOFT: Record<string, string> = { F1: '#cfe3d6', F2: '#c6f5e0', F3: '#ffe2c6' };
 

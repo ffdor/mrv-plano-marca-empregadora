@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useDados } from '../store';
 import type { Acao } from '../types';
-import { FaseTag, PrioChip, StatusChip } from '../components/ui';
+import { FaseIcone, FaseTag, PrioChip, StatusChip } from '../components/ui';
 import { AcaoPopup } from '../components/AcaoPopup';
 import { FASE_COR, faixa, nivel, porCodigo } from '../util';
 
@@ -150,7 +150,7 @@ export default function Matriz() {
         </div>
       </div>
       <div className="legenda">
-        {d.fases.map((f) => <span key={f.id}><i style={{ background: FASE_COR[f.id] }} /> Fase {f.id.slice(1)}</span>)}
+        {d.fases.map((f) => <span key={f.id}><i style={{ background: FASE_COR[f.id] }} /><FaseIcone id={f.id} tam={14} cor={FASE_COR[f.id]} /> Fase {f.id.slice(1)}</span>)}
         {verBacklog && <span><i className="leg-backlog" /> Backlog</span>}
         <span>{lista.length} ações na matriz</span>
       </div>

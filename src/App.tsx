@@ -14,7 +14,7 @@ import Matriz from './pages/Matriz';
 import LinhaDoTempo from './pages/LinhaDoTempo';
 import Priorizar from './pages/Priorizar';
 import Acoes from './pages/Acoes';
-import { Logo } from './components/ui';
+import { FaseIcone, Logo } from './components/ui';
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -119,7 +119,7 @@ function Shell({ email, nome, admin }: { email: string; nome: string | null; adm
           <NavLink to="/estrategia"><Icone nome="estrategia" />Estratégia</NavLink>
           <p className="lateral-sec">Fases</p>
           {dados?.fases.map((f) => (
-            <NavLink key={f.id} to={`/fase/${f.id}`}><Icone nome="fase" /><span className="nav-txt">Fase {f.id.slice(1)}<small>{f.nome}</small></span></NavLink>
+            <NavLink key={f.id} to={`/fase/${f.id}`}><FaseIcone id={f.id} tam={20} className="nav-ico" /><span className="nav-txt">Fase {f.id.slice(1)}<small>{f.nome}</small></span></NavLink>
           ))}
           <p className="lateral-sec">Plano</p>
           <NavLink to="/acoes"><Icone nome="acoes" />Ações</NavLink>

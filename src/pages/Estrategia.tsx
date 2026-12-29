@@ -3,6 +3,7 @@ import { useDados } from '../store';
 import { Editavel } from '../components/Editavel';
 import { Kpis } from '../components/Kpis';
 import { FASE_COR, faixa } from '../util';
+import { FaseIcone } from '../components/ui';
 
 export default function Estrategia() {
   const { dados, salvarTexto, salvarPilar, salvarFase } = useDados();
@@ -78,7 +79,7 @@ export default function Estrategia() {
             const af = ativas.filter((a) => a.fase_id === f.id);
             return (
               <div key={f.id} className="card fase-card" style={{ borderTopColor: FASE_COR[f.id] }}>
-                <p className="tag" style={{ color: FASE_COR[f.id] }}>Fase {f.id.slice(1)} · <Editavel valor={f.periodo} onSalvar={(v) => salvarFase({ ...f, periodo: v })} /></p>
+                <p className="tag" style={{ color: FASE_COR[f.id] }}><FaseIcone id={f.id} tam={16} /> Fase {f.id.slice(1)} · <Editavel valor={f.periodo} onSalvar={(v) => salvarFase({ ...f, periodo: v })} /></p>
                 <p className="ttl"><Editavel valor={f.nome} onSalvar={(v) => salvarFase({ ...f, nome: v })} /></p>
                 <p className="ct"><Editavel multilinha valor={f.objetivo} onSalvar={(v) => salvarFase({ ...f, objetivo: v })} /></p>
                 <div className="fase-nums">

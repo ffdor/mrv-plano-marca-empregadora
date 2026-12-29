@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDados } from '../store';
 import type { Acao } from '../types';
-import { PrioChip } from '../components/ui';
+import { FaseIcone, PrioChip } from '../components/ui';
 import { FASE_COR, faixa, porCodigo } from '../util';
 
 const MOTIVOS = [
@@ -48,7 +48,7 @@ export default function Priorizar() {
           const b = d.acoes.filter((x) => x.fase_id === f.id && x.status === 'backlog');
           return (
             <button key={f.id} className={`prio-fase ${fase === f.id ? 'on' : ''}`} style={{ borderTopColor: FASE_COR[f.id] }} onClick={() => setFase(f.id)}>
-              <span className="tag">Fase {f.id.slice(1)}</span>
+              <span className="tag"><FaseIcone id={f.id} tam={14} cor={FASE_COR[f.id]} /> Fase {f.id.slice(1)}</span>
               <b>{a.length} no plano</b>
               <span>{b.length} no backlog</span>
               <span className="mini">{soma(a)}</span>
